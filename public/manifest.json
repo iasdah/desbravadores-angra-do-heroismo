@@ -1,0 +1,29 @@
+{
+    "name": "Desbravadores Angra do Heroísmo",
+    "short_name": "DBV Angra",
+    "description": "Plataforma de gestão e avisos do Clube de Desbravadores de Angra do Heroísmo",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#1e3a8a",
+    "theme_color": "#1e3a8a",
+    "icons": [
+        {
+            "src": "/images/perfil.jpg",
+            "sizes": "192x192",
+            "type": "image/jpeg",
+            "purpose": "any"
+        },
+        {
+            "src": "/images/perfil.jpg",
+            "sizes": "512x512",
+            "type": "image/jpeg",
+            "purpose": "any"
+        },
+        {
+            "src": "/images/perfil.jpg",
+            "sizes": "512x512",
+            "type": "image/jpeg",
+            "purpose": "maskable"
+        }
+    ]
+}
