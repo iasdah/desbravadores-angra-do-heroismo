@@ -22,11 +22,11 @@ export default async function ContactsPage() {
     profile = data
   }
 
-  const whatsappLink = "https://chat.whatsapp.com/IfZxTuAswraCibvmg6PApu"
-  const instagramLink = "https://www.instagram.com/desbravadores.abrantes/"
-  const youtubeLink = "https://www.youtube.com/@DesbravadoresdeAbrantes"
-  const email = "direcao.desbravadores.abrantes@gmail.com"
-  const address = "Av. Defensores de Chaves 23, Abrantes"
+  const whatsappLink = "https://chat.whatsapp.com/KiFxoMrzH5IFMNekbaPyW6"
+  const instagramLink = "https://www.instagram.com/iasd.ah/"
+  const youtubeLink = "https://www.youtube.com/@iasdah"
+  const email = "jovens.iasdah@gmail.com"
+  const address = "Rua da Guarita 43 C, Ilha Terceira / Açores"
   const simpleMapsUrl = `https://www.google.com/maps?q=${encodeURIComponent(address)}&output=embed`
   const directionsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(address)}`
 
@@ -132,7 +132,7 @@ export default async function ContactsPage() {
               Segue as nossas aventuras do dia a dia e vê as fotos do clube.
             </p>
             <span className="relative mt-7 inline-flex items-center justify-center gap-2 truncate rounded-xl bg-white px-4 py-3.5 font-extrabold text-pink-600 shadow-md transition-colors group-hover:bg-pink-50">
-              @desbravadores.abrantes
+              @iasd.ah
             </span>
           </a>
 
@@ -174,7 +174,7 @@ export default async function ContactsPage() {
               Para assuntos administrativos ou parcerias institucionais.
             </p>
             <p className="relative mt-6 rounded-xl bg-blue-950/30 px-4 py-3 text-center text-sm font-bold select-all">
-              direcao.desbravadores.abrantes<wbr />@gmail.com
+              jovens.iasdah<wbr />@gmail.com
             </p>
             <div className="relative mt-3 grid grid-cols-2 gap-2">
               <a
