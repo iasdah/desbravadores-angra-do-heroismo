@@ -7,7 +7,7 @@ import { VanaCoroHome } from '@/components/vana-coro/VanaCoroHome'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'VanaCoro — O que é que o JA disse?',
+  title: 'VanaVoice — O que é que o JA disse?',
   description: 'Adivinha as respostas mais populares e ganha pela tua equipa!',
 }
 
