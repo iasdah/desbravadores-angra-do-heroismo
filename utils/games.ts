@@ -205,7 +205,7 @@ export const GAMES: GameDefinition[] = [
     title: "VanaVoice",
     description:
       "O que é que o JA disse? Adivinha as respostas mais populares e ganha pela tua equipa!",
-    image: "/images/VanaVoice.png",
+    image: "/images/VanaVoice.jpeg",
     href: "/jogos/vana-coro",
     loginHref: "/jogos/vana-coro",
     adminHref: "/admin/vana-coro",
