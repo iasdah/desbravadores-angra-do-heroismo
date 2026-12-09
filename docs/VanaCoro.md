@@ -56,7 +56,7 @@ utils/vana-coro/scoring.ts            pontos, rondas e regras do Feud (puro, com
 utils/vana-coro-labels.ts             rótulos PT dos enums
 supabase-setup-vana-coro.sql          schema inicial (na raiz)
 supabase-migration-vana-coro-<assunto>.sql   migrações seguintes
-public/images/VanaCoro.png            logótipo (o Daniel trata disto)
+public/images/VanaVoice.png            logótipo (o Daniel trata disto)
 public/sounds/VanaCoro/               sons (ding, erro, revelação, música do lobby)
 ```
 - Tabelas com prefixo sem hífen (`vanacoro_questions`). Os enums ficam em inglês na BD e passam para PT na UI.

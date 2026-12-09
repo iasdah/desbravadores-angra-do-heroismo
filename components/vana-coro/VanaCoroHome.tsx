@@ -104,7 +104,7 @@ export function VanaCoroHome({ canHost, isCoordinator, isMember, initialCode, in
     <div className={`min-h-screen text-white ${CORO_BG}`}>
       <main className="mx-auto max-w-md space-y-6 px-4 py-10">
         <div className="text-center">
-          <img src="/images/VanaCoro.png" alt="" className="mx-auto h-24 w-24 rounded-3xl shadow-2xl" />
+          <img src="/images/VanaVoice.png" alt="" className="mx-auto h-24 w-24 rounded-3xl shadow-2xl" />
           <h1 className="mt-3 text-4xl font-black tracking-tight">VanaCoro</h1>
           <p className="font-semibold text-amber-300">O que é que o JA disse?</p>
         </div>

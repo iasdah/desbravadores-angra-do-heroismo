@@ -276,7 +276,7 @@ const WinnersCard = forwardRef<HTMLDivElement, CardProps>(({ session, players, w
 
       {/* Cabeçalho */}
       <div className="flex items-center gap-5">
-        <img src="/images/VanaCoro.png" alt="" style={{ width: 96, height: 96, borderRadius: 24, boxShadow: '0 10px 30px rgba(0,0,0,.4)' }} />
+        <img src="/images/VanaVoice.png" alt="" style={{ width: 96, height: 96, borderRadius: 24, boxShadow: '0 10px 30px rgba(0,0,0,.4)' }} />
         <div>
           <p style={{ fontSize: 17, fontWeight: 800, letterSpacing: '0.32em', color: 'rgba(255,255,255,.65)' }}>
             VANACORO · {date.toUpperCase()}

@@ -202,10 +202,10 @@ export const GAMES: GameDefinition[] = [
   },
   {
     id: "vana-coro",
-    title: "VanaCoro",
+    title: "VanaVoice",
     description:
       "O que é que o JA disse? Adivinha as respostas mais populares e ganha pela tua equipa!",
-    image: "/images/VanaCoro.png",
+    image: "/images/VanaVoice.png",
     href: "/jogos/vana-coro",
     loginHref: "/jogos/vana-coro",
     adminHref: "/admin/vana-coro",

@@ -120,7 +120,7 @@ function Lobby({ session, players, joinUrl }: { session: VanaCoroSession; player
   return (
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col items-center justify-center gap-8 px-6 py-10">
       <div className="text-center">
-        <img src="/images/VanaCoro.png" alt="" className="mx-auto h-28 w-28 rounded-3xl shadow-2xl lg:h-36 lg:w-36" />
+        <img src="/images/VanaVoice.png" alt="" className="mx-auto h-28 w-28 rounded-3xl shadow-2xl lg:h-36 lg:w-36" />
         <h1 className="mt-4 text-6xl font-black tracking-tight lg:text-7xl">VanaCoro</h1>
         <p className="mt-1 text-2xl font-semibold text-amber-300">O que é que o JA disse?</p>
       </div>
