@@ -399,6 +399,8 @@ Não há ferramenta de migrações: cada `supabase-*.sql` na raiz é corrido à 
 50. `-cofre-quotas`
 
 (`-x` = `supabase-migration-x.sql`.)
+
+As 48 a 50 também estão juntas em `supabase-migration-quotas-e-coordenacao.sql`, para correr de uma vez numa base de dados criada antes delas (corre-se esse ficheiro ou as três, não os dois).
 </details>
 
 Regras ao escrever uma migração nova:
