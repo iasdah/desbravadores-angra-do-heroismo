@@ -5,7 +5,9 @@ import { createClient } from '@/utils/supabase/server'
 import { lisbonDateString } from '@/utils/vana-codigo/day'
 import { KIND_LABELS, METHOD_LABELS, formatCents, formatDay, monthRange, periodLabel } from '@/lib/cofre'
 import { KIND_ORDER, loadCofreReport, parsePeriod } from '@/lib/cofre-report'
+import { mandateSpanNote, mandatesForPeriod, type ClubMandate } from '@/lib/cofre-mandates'
 import { PrintButton } from './PrintButton'
+import { processRoleChanges } from '@/lib/role-changes-server'
 
 export const metadata = { title: 'Relatório do Cofre' }
 
@@ -18,6 +20,9 @@ export default async function CofreReportPage({ searchParams }: { searchParams: 
 
   const { data: profile } = await supabase.from('profiles').select('id, role, full_name').eq('id', user.id).single()
   if (profile?.role !== 'coordenador') redirect('/admin')
+
+  // As funções do dia têm de estar certas nas assinaturas (rede de segurança sem pg_cron).
+  await processRoleChanges()
 
   const today = lisbonDateString()
   const { from, to } = parsePeriod(await searchParams, today)
@@ -35,13 +40,25 @@ export default async function CofreReportPage({ searchParams }: { searchParams: 
   }
 
   const { movements, totals, store, storeTotals, holders, inHandCents } = report
+
+  // Assinaturas: quem estava em funções no período (supabase-migration-cofre-mandatos.sql).
+  // Sem a migração ou sem mandatos, ficam linhas em branco para preencher à mão.
+  const { data: mandateRows, error: mandatesError } = await supabase
+    .from('club_mandates')
+    .select('*')
+    .lte('starts_on', to)
+    .or(`ends_on.is.null,ends_on.gte.${from}`)
+  const signers = mandatesError ? [] : mandatesForPeriod((mandateRows as ClubMandate[]) || [], from, to)
   const thisMonth = monthRange(today)
   const lastMonth = monthRange(today, -1)
   const query = `from=${from}&to=${to}`
   const generatedAt = new Date().toLocaleString('pt-PT', { dateStyle: 'long', timeStyle: 'short', timeZone: 'Atlantic/Azores' })
 
   return (
-    <main className="mx-auto max-w-5xl space-y-8 bg-white p-4 text-sm text-gray-900 sm:p-8 print:max-w-none print:p-0 print:text-[11px]">
+    <main className="mx-auto max-w-5xl space-y-8 bg-white p-4 text-sm text-gray-900 sm:p-8 print:max-w-none print:px-[14mm] print:py-[12mm] print:text-[11px] print:[-webkit-box-decoration-break:clone] print:[box-decoration-break:clone]">
+      {/* Folha sem margens: o browser deixa de imprimir a data, o título e o link
+          nos cantos. As margens passam a ser o padding do main, repetido em cada página. */}
+      <style>{'@page { size: A4; margin: 0; }'}</style>
       {/* Controlos (não se imprimem) */}
       <div className="flex flex-wrap items-end justify-between gap-3 rounded-2xl bg-stone-50 p-4 ring-1 ring-stone-200 print:hidden">
         <Link href="/admin?tab=cofre" className="inline-flex items-center gap-1 text-sm font-bold text-blue-700 hover:underline">
@@ -92,7 +109,7 @@ export default async function CofreReportPage({ searchParams }: { searchParams: 
           <p className="text-stone-400">Não houve vendas pagas neste período.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] border-collapse text-right">
+            <table className="w-full min-w-[640px] border-collapse text-right print:min-w-0">
               <thead>
                 <tr className="border-b border-stone-300 text-[10px] uppercase tracking-wide text-stone-500">
                   <th className="py-2 text-left">Artigo</th>
@@ -194,7 +211,7 @@ export default async function CofreReportPage({ searchParams }: { searchParams: 
         <h2 className="text-lg font-extrabold text-blue-950">Movimentos ({movements.length})</h2>
         {movements.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[720px] border-collapse text-left">
+            <table className="w-full min-w-[720px] border-collapse text-left print:min-w-0">
               <thead>
                 <tr className="border-b border-stone-300 text-[10px] uppercase tracking-wide text-stone-500">
                   <th className="py-2">Data</th>
@@ -225,7 +242,47 @@ export default async function CofreReportPage({ searchParams }: { searchParams: 
           </div>
         )}
       </section>
+
+      {/* Assinaturas */}
+      <section className="space-y-3 break-inside-avoid pt-4">
+        <h2 className="text-lg font-extrabold text-blue-950">Assinaturas</h2>
+        <p className="text-xs text-stone-500">Coordenação em funções entre {formatDay(from)} e {formatDay(to)}.</p>
+        {signers.length === 0 && (
+          <p className="rounded-lg bg-amber-50 p-3 text-xs text-amber-900 ring-1 ring-inset ring-amber-200 print:hidden">
+            {mandatesError
+              ? 'Os mandatos ainda não estão na base de dados (supabase-migration-cofre-mandatos.sql). Por agora imprimem-se linhas em branco.'
+              : 'Não há mandatos registados neste período. Em Membros, abre cada coordenador (Gerir → Cargo) e indica a função para os nomes saírem já impressos.'}
+          </p>
+        )}
+        <div className="grid grid-cols-1 gap-x-10 gap-y-8 pt-6 sm:grid-cols-2 print:grid-cols-2">
+          {signers.length > 0
+            ? signers.map(m => {
+                const note = mandateSpanNote(m, from, to)
+                return (
+                  <SignatureLine key={m.id} name={m.person_name} title={note ? `${m.title} · ${note}` : m.title} />
+                )
+              })
+            : [0, 1, 2, 3].map(i => <SignatureLine key={i} />)}
+        </div>
+      </section>
     </main>
+  )
+}
+
+function SignatureLine({ name, title }: { name?: string; title?: string }) {
+  return (
+    <div className="break-inside-avoid">
+      <div className="h-12 border-b border-stone-500" />
+      {name ? (
+        <>
+          <p className="mt-1.5 font-bold">{name}</p>
+          <p className="text-xs text-stone-500">{title}</p>
+        </>
+      ) : (
+        <p className="mt-1.5 text-xs text-stone-400">Nome: ______________________ · Função: ______________</p>
+      )}
+      <p className="mt-2 text-xs text-stone-400">Data: ____ / ____ / ________</p>
+    </div>
   )
 }
 

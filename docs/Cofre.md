@@ -453,3 +453,88 @@ Migração `supabase-migration-store-preorder-costs.sql` (correr depois da do Co
 - `cofre_transfer_cancel`: quem registou ou uma das pessoas, enquanto está pendente.
 - As passagens não se estornam (faz-se a passagem ao contrário) e não contam como entradas nem
   saídas nos totais do clube.
+
+## 12. Mandatos e assinaturas do relatório (2026-12-10)
+
+O site só guarda o papel (`desbravador` / `dirigente` / `coordenador`) e não sabe quando alguém o
+deixou de ter. Para o relatório levar as assinaturas da coordenação **dessa altura**:
+
+- `club_mandates` (`supabase-migration-cofre-mandatos.sql`): `person_name`, `title`, `starts_on`,
+  `ends_on` (vazio = em funções) e `profile_id`. Imprime-se sempre o nome guardado. Só a
+  coordenação real lê e escreve, diretamente na tabela (RLS).
+- Funções: lista fixa (`MANDATE_TITLES` em `lib/cofre-mandates.ts`: Diretor, Vice-Diretor,
+  Secretário, Tesoureiro) + "Outro" com texto livre. A ordem da lista é a ordem das
+  assinaturas.
+- Membros → Gerir → **Cargo** → "Função na coordenação" (`app/admin/components/MemberMandates.tsx`):
+  só para membros coordenadores (não dirigentes) e só a coordenação real vê. Adicionar, editar
+  (data de fim) e apagar (só enganos). Quem já não é coordenador mas tem funções antigas continua a
+  vê-las ali, sem poder adicionar novas. Ao tirar o cargo de coordenador, as funções em curso
+  terminam nesse dia. As funções atuais aparecem como selo ao lado do nome na lista de membros.
+- Relatório: uma linha de assinatura por cada mandato em funções em algum dia do período, com
+  "até …" / "desde …" quando a pessoa não esteve o período todo. Sem mandatos (ou sem a
+  migração), quatro linhas em branco. O Excel não leva assinaturas.
+
+### 12.1 Mudanças de cargo marcadas
+
+- `club_role_changes` (`supabase-migration-mudancas-cargo.sql`): pessoa, dia, cargo novo, classe de
+  liderança (só dirigente) e função nova (só coordenador; vazio = manter as atuais). Uma pendente
+  por pessoa. Só a coordenação real lê; escreve-se só pelas funções.
+- `club_role_change_create`: se o dia já chegou faz-se logo; senão fica `pendente`. Recusa mudanças
+  que não mudam nada. `club_role_change_cancel`: pendentes ou que falharam.
+- `club_process_role_changes()` (service role): faz as do dia, promoções a coordenador primeiro;
+  uma que falhe fica `falhou` com o motivo. pg_cron `club-role-changes` de hora a hora; sem
+  pg_cron, `processRoleChanges()` ao abrir o /admin e o relatório do Cofre.
+- Ao fazer: muda o cargo; quem deixa de ser coordenador, ou fica com função nova, tem as funções em
+  curso terminadas na véspera; a função nova começa nesse dia. Nunca deixa o clube sem coordenador
+  (verificação própria, porque o trigger só verifica com sessão).
+- UI: Membros → Gerir → Cargo → "Mudança marcada" (`ScheduledRoleChange.tsx`), a partir de amanhã
+  (para hoje usa-se "Guardar cargo"). Selo "Muda a dd/mm" na lista.
+
+## 13. Quotas, dar a mais e juros (2026-12-10)
+
+Migração `supabase-migration-cofre-quotas.sql` (correr **antes** do deploy, depois da `-mudancas-cargo`).
+Tipos de movimento novos: `quota`, `donativo` e `juros` (todos entram no "em mão"; só no dinheiro do clube).
+
+### 13.1 Quotas
+- Aba **Quotas** do `/admin` (só coordenação real), com o número de "Já paguei" por confirmar.
+- **Interruptor** (`quota_settings.enabled`) e **plano** (`quota_plans`): mensal ou anual, valor, dia do prazo
+  (1–28) e, nas mensais, meses sem quota. No máximo um plano aberto. Mudar o valor ou a periodicidade fecha o
+  plano no fim do **último período já aberto** (incluindo os pagos adiantado) e cria um plano novo a seguir:
+  os períodos que já existem nunca mudam de valor. Enquanto o plano não abriu nenhum período muda-se como está.
+  Desligar fecha o plano aberto (ou apaga-o, se ainda não abriu nada); as quotas que existem ficam.
+- **Períodos** (`quota_periods`): um mês, ou 12 meses a contar do mês em que o plano começou (ex.: setembro a
+  agosto). Abrem-se por `quota_sync()` (pg_cron `quotas-sync`, de hora a hora; sem pg_cron, ao abrir o Painel
+  ou a aba). Cada período novo cria uma quota (`quota_charges`) para cada **desbravador e dirigente** (sem
+  contas de teste, `is_hidden_from_ranking`, nem isentos) que já estava no clube nesse período
+  (`profiles.created_at`). No período em curso, quem entra (ou deixa de estar isento) recebe a quota.
+- **Pagamentos** (`quota_payments`): um pagamento cobre várias quotas e várias pessoas. O membro (ou um adulto
+  da família pelas crianças, `quota_can_act_for`) diz **"Já paguei"** no Painel (`quota_declare_payment`), com
+  o método e o coordenador a quem pagou, e pode pagar **adiantado** (até 12 meses ou 1 ano; o período abre-se
+  logo, só com a quota de quem paga). Fica `a_confirmar` até um coordenador **confirmar**
+  (`quota_confirm_payment`, pode corrigir quem recebeu, o método e o que deu a mais) ou **recusar** com motivo
+  (o membro vê-o 30 dias). Quem disse pode **desfazer** enquanto não é confirmado. A coordenação também
+  **regista logo como pago** (`quota_record_payment`). Só ao confirmar entra no Cofre: movimento `quota`
+  (+ `donativo` com o extra), com `quota_payment_id`. Um engano **anula-se** nas Quotas
+  (`quota_reverse_payment`: estornos no Cofre e as quotas voltam a "por pagar"); o `cofre_reverse` recusa-o.
+- **Perdões** (não mexem no Cofre, desfazem-se): perdoar quotas a uma pessoa (`quota_forgive`), perdoar um
+  período a todos (`quota_forgive_period`: as já pagas ficam pagas; quem entra depois não recebe a quota) e
+  **isentar** (`quota_exemptions`, `quota_set_exempt`: sem quotas novas e, por omissão, as por pagar perdoadas).
+  No Painel, uma quota perdoada simplesmente não aparece.
+- Os membros não leem `quota_charges` nem `quota_payments`: o Painel usa `quota_my_overview()`
+  (a pessoa e as crianças da sua família).
+
+### 13.2 Dar a mais
+- `mark_purchase_paid(..., p_extra_eur)`: o diálogo "Pago" tem o campo **Recebido**; acima do valor pergunta se o
+  extra fica para o clube (donativo) ou se se deu o troco. Numa encomenda **já paga**: botão "Deu a mais"
+  (`store_purchase_add_extra`, por omissão com quem recebeu a encomenda e o mesmo método).
+- O extra é um movimento `donativo` ligado à encomenda (`purchase_id`), à parte da venda: o resumo da loja e as
+  margens não mudam. Nas pré-vendas vai todo para o clube. Fica em `store_purchases.extra_eur` (o comprador vê-o
+  no histórico). "Corrigir" leva também o donativo; estornar o donativo tira o extra da encomenda; um reembolso
+  **não** devolve o extra (se for preciso, estorna-se o donativo no Cofre).
+
+### 13.3 Juros e mudar tipo
+- "Entrada" no Cofre escolhe **Outra entrada**, **Donativo** ou **Juros**. Juros só na conta (MB Way /
+  transferência), nunca em numerário (também uma `CHECK` na tabela).
+- **Mudar tipo** (`cofre_reclassify`) numa outra entrada, donativo ou juros: estorno + movimento novo com o mesmo
+  valor, pessoa, método, dia e comprovativo. Um donativo pode ficar ligado a uma encomenda paga (ex.: a
+  "Extra da Kelly" registada à mão passa a donativo da encomenda DA-0008).

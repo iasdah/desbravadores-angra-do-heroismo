@@ -17,11 +17,15 @@ import { ANALYTICS_PERIODS, buildGameAnalytics, lastDays, type AnalyticsPeriod, 
 import { lisbonDateString } from '@/utils/vana-codigo/day'
 import { ToolsPanel } from './components/ToolsPanel'
 import { CofrePanel } from './components/cofre/CofrePanel'
+import { QuotasPanel, type QuotasData } from './components/quotas/QuotasPanel'
 import { SeasonsPanel } from './components/SeasonsPanel'
 import { RetrospectivePanel } from './components/RetrospectivePanel'
 import { processRankingSeasonReset } from '@/lib/ranking-seasons-server'
+import { processRoleChanges } from '@/lib/role-changes-server'
+import { processQuotaSync } from '@/lib/quotas-server'
 import type { CashMovement, CofreTransfer, HolderBalance } from '@/lib/cofre'
-import { Users, ListChecks, Megaphone, MessageSquare, LayoutDashboard, CalendarDays, ShoppingBag, QrCode, Gamepad2, ClipboardList, ScrollText, Wrench, Vault, CalendarClock, Sparkles } from 'lucide-react'
+import type { ClubMandate, ClubRoleChange } from '@/lib/cofre-mandates'
+import { Users, ListChecks, Megaphone, MessageSquare, LayoutDashboard, CalendarDays, ShoppingBag, QrCode, Gamepad2, ClipboardList, ScrollText, Wrench, Vault, CalendarClock, Sparkles, Receipt } from 'lucide-react'
 import { effectiveRole, effectiveLeadershipSection, isHelper, helperLabel } from '@/utils/permissions'
 import { fetchGameSettings } from '@/utils/games'
 import { displayFont } from '@/components/landing/fonts'
@@ -55,6 +59,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
 
   // Sem pg_cron, abrir a Gestão também fecha a época do ranking quando chega a hora.
   await processRankingSeasonReset()
+  // ... e faz as mudanças de cargo marcadas cujo dia já chegou.
+  await processRoleChanges()
 
   // Fetch members (coordenador sees all, dirigente sees their LEADERSHIP section)
   let membersQuery = supabase.from('profiles').select('*').order('full_name')
@@ -231,7 +237,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   // Auditoria e Loja: só coordenadores REAIS (ajudantes de coordenação não se auditam
   // a si próprios nem mexem em pagamentos, preços e chaves).
   const isRealCoordenador = profile.role === 'coordenador'
-  if (['audit', 'store', 'cofre', 'epocas', 'retrospetiva'].includes(activeTab) && !isRealCoordenador) {
+  if (['audit', 'store', 'cofre', 'quotas', 'epocas', 'retrospetiva'].includes(activeTab) && !isRealCoordenador) {
     redirect(`/admin?tab=${defaultTab}`)
   }
 
@@ -264,12 +270,59 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     }
   }
 
+  // Quotas (supabase-migration-cofre-quotas.sql): só coordenação real.
+  // null = migração por correr. O número de "Já paguei" por confirmar vai para a aba.
+  let quotasData: QuotasData | null = null
+  let quotasPending = 0
+  if (isRealCoordenador) {
+    const { count } = await supabase.from('quota_payments').select('id', { count: 'exact', head: true }).eq('status', 'a_confirmar')
+    quotasPending = count || 0
+  }
+  if (activeTab === 'quotas' && isRealCoordenador) {
+    // Sem pg_cron, abrir a aba abre também os meses (ou anos) que já começaram.
+    await processQuotaSync()
+    const charges: QuotasData['charges'] = []
+    let failed = false
+    for (let page = 0; page < 20; page++) {
+      const { data, error } = await supabase.from('quota_charges').select('*').order('created_at').range(page * 1000, page * 1000 + 999)
+      if (error) { failed = true; break }
+      charges.push(...(data as QuotasData['charges']))
+      if (!data || data.length < 1000) break
+    }
+    if (!failed) {
+      const [settingsRes, plansRes, periodsRes, paymentsRes, exemptionsRes] = await Promise.all([
+        supabase.from('quota_settings').select('*').maybeSingle(),
+        supabase.from('quota_plans').select('*').order('starts_on'),
+        supabase.from('quota_periods').select('*').order('starts_on'),
+        supabase.from('quota_payments').select('*').order('created_at', { ascending: false }).limit(1000),
+        supabase.from('quota_exemptions').select('*'),
+      ])
+      quotasData = {
+        settings: settingsRes.data ?? null,
+        plans: (plansRes.data as QuotasData['plans']) || [],
+        periods: (periodsRes.data as QuotasData['periods']) || [],
+        charges,
+        payments: (paymentsRes.data as QuotasData['payments']) || [],
+        exemptions: (exemptionsRes.data as QuotasData['exemptions']) || [],
+      }
+    }
+  }
+
   // Contas por confirmar (só a coordenação real vê os emails). Primeiro apaga as que
   // já expiraram, para a lista e o pg_cron dizerem o mesmo. null = migração por correr.
   let unconfirmedAccounts: UnconfirmedAccount[] | null = null
+  // Mandatos da coordenação (funções e datas; assinaturas do relatório do Cofre).
+  // Só a coordenação real. null = migração supabase-migration-cofre-mandatos.sql por correr.
+  let mandates: ClubMandate[] | null | undefined
+  // Mudanças de cargo marcadas (pendentes ou que falharam). null = migração supabase-migration-mudancas-cargo.sql por correr.
+  let roleChanges: ClubRoleChange[] | null | undefined
   if (activeTab === 'members' && isRealCoordenador) {
     await deleteExpiredUnconfirmedAccounts()
     unconfirmedAccounts = await listUnconfirmedAccounts()
+    const { data: md, error: mdError } = await supabase.from('club_mandates').select('*').order('starts_on', { ascending: false })
+    mandates = mdError ? null : ((md as ClubMandate[]) || [])
+    const { data: rc, error: rcError } = await supabase.from('club_role_changes').select('*').in('status', ['pendente', 'falhou']).order('effective_on')
+    roleChanges = rcError ? null : ((rc as ClubRoleChange[]) || [])
   }
 
   // Disponibilidade dos jogos (aba "Jogos")
@@ -361,6 +414,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             { id: 'tools', label: 'Ferramentas', icon: Wrench, coordOnly: false, count: 0, countColor: 'blue' },
             { id: 'store', label: 'Loja', icon: ShoppingBag, coordOnly: true, realCoordOnly: true, count: purchases?.filter(p => p.status === 'pending').length || 0, countColor: 'orange' },
             { id: 'cofre', label: 'Cofre', icon: Vault, coordOnly: true, realCoordOnly: true, count: 0, countColor: 'blue' },
+            { id: 'quotas', label: 'Quotas', icon: Receipt, coordOnly: true, realCoordOnly: true, count: quotasPending, countColor: 'orange' },
             { id: 'epocas', label: 'Épocas', icon: CalendarClock, coordOnly: true, realCoordOnly: true, count: 0, countColor: 'blue' },
             { id: 'retrospetiva', label: 'Retrospetiva', icon: Sparkles, coordOnly: true, realCoordOnly: true, count: 0, countColor: 'blue' },
             { id: 'audit', label: 'Auditoria', icon: ScrollText, coordOnly: true, realCoordOnly: true, count: 0, countColor: 'blue' }
@@ -416,6 +470,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
             sectionSuggestions={sectionSuggestions || []}
             events={events || []}
             unconfirmedAccounts={unconfirmedAccounts || []}
+            mandates={mandates}
+            roleChanges={roleChanges}
+            today={lisbonDateString()}
           />
         )}
 
@@ -512,6 +569,32 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
               unregisteredPaidCount={purchases.filter((p: any) => p.paid_at && p.status !== 'refunded' && Number(p.amount_due_eur) > 0 && !p.received_by).length}
               transfers={cofreTransfers}
               products={products.map(p => ({ id: String(p.id), name: String(p.name ?? ''), preorder_owner_id: (p.preorder_owner_id as string | null) ?? null, ordered_at: (p.ordered_at as string | null) ?? null }))}
+              paidOrders={purchases
+                .filter(p => p.paid_at && p.status !== 'refunded')
+                .map(p => ({
+                  id: String(p.id),
+                  ref: p.payment_ref ?? null,
+                  label: `${p.store_products?.name || 'Artigo'}${(p.quantity || 1) > 1 ? ` ×${p.quantity}` : ''} · ${p.profiles?.full_name || p.buyer_name || 'Comprador'}`,
+                  paidOn: lisbonDateString(new Date(p.paid_at)),
+                }))}
+            />
+          )
+        )}
+
+        {/* Quotas tab */}
+        {activeTab === 'quotas' && isRealCoordenador && (
+          quotasData === null ? (
+            <div className="rounded-2xl bg-amber-50 p-5 text-amber-900 ring-1 ring-inset ring-amber-200">
+              <p className="font-bold">As quotas ainda não estão na base de dados.</p>
+              <p className="text-sm">Corre o ficheiro <code>supabase-migration-cofre-quotas.sql</code> no SQL Editor do Supabase.</p>
+            </div>
+          ) : (
+            <QuotasPanel
+              data={quotasData}
+              members={(members || []).map(m => ({ id: m.id, full_name: m.full_name, section: m.section, role: m.role }))}
+              coordinators={(members || []).filter(m => m.role === 'coordenador').map(m => ({ id: m.id, full_name: m.full_name }))}
+              currentUserId={profile.id}
+              today={lisbonDateString()}
             />
           )
         )}
