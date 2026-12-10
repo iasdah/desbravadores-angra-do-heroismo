@@ -1,6 +1,6 @@
 -- ============================================
 -- PRÉ-VENDAS COM CUSTO + PASSAGENS DE DINHEIRO NO COFRE
--- Desbravadores Abrantes
+-- Desbravadores Angra do Heroísmo
 -- ============================================
 -- Correr DEPOIS de supabase-migration-cofre.sql. Idempotente: corre-se inteira
 -- no SQL Editor e pode voltar a correr-se. Decisões de 2026-12-05.

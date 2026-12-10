@@ -1,6 +1,6 @@
 -- ============================================
 -- LOJA V2 — PREÇOS EM EUROS + GOLD COMO DESCONTO DINÂMICO
--- Desbravadores Abrantes
+-- Desbravadores Angra do Heroísmo
 -- ============================================
 -- O que muda:
 --   • Os artigos passam a ter preço FIXO em € (definido pela direção).

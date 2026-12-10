@@ -1,5 +1,5 @@
 -- ============================================
--- GOLD STORE SETUP - Desbravadores Abrantes
+-- GOLD STORE SETUP - Desbravadores Angra do Heroísmo
 -- ============================================
 
 -- 0. TYPOS

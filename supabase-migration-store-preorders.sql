@@ -1,6 +1,6 @@
 -- ============================================
 -- LOJA — ARTIGOS POR ENCOMENDA (RESERVAS COM PRAZO)
--- Desbravadores Abrantes
+-- Desbravadores Angra do Heroísmo
 -- ============================================
 -- Para artigos que a direção só encomenda depois de saber quantos pedir
 -- (ex.: pins). Um artigo "por encomenda":

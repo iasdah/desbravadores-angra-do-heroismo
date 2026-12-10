@@ -48,7 +48,7 @@ test('destaques sem dados não aparecem', () => {
 })
 
 test('carrossel: divide os cartões pelo formato', () => {
-  const games = ['vantur', 'vana-codigo', 'vana-trilha', 'vana-sentinela', 'vana-arca', 'vana-quest', 'vana-words'].map((g, i) => ({
+  const games = ['vantur', 'vana-codigo', 'vana-trilha', 'vana-arca', 'vana-quest', 'vana-words', 'vana-espada'].map((g, i) => ({
     game_id: g, label: g, kind: 'solo' as const, plays: 50 - i, players: 3, top: { ...p('Ana'), count: 10 },
   }))
   const h: SeasonHighlights = {

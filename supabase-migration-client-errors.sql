@@ -1,6 +1,6 @@
 -- ============================================
 -- REGISTO DE ERROS DO CLIENTE
--- Desbravadores Abrantes
+-- Desbravadores Angra do Heroísmo
 -- ============================================
 -- Quando um ecrã rebenta no browser (os "Application error: a client-side
 -- exception has occurred" dos eventos ao vivo), o ecrã de recuperação

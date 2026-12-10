@@ -1,13 +1,13 @@
 # Montar o site para outro clube
 
-Guia para criar uma cópia desta plataforma para outro clube de Desbravadores (ex.: **Angra do Heroísmo**). O código serve para qualquer clube. O que é de Abrantes está fixo nos ficheiros listados abaixo e muda-se à mão.
+Guia para criar uma cópia desta plataforma para outro clube de Desbravadores. O código serve para qualquer clube. O que é de Angra do Heroísmo está fixo nos ficheiros listados abaixo e muda-se à mão.
 
 > [!IMPORTANT]
-> Cada clube tem **o seu** projeto Supabase, **o seu** projeto Vercel e **as suas** chaves. Nunca se reutilizam o `.env.local`, as chaves VAPID, a service role nem os dados de Abrantes.
+> Cada clube tem **o seu** projeto Supabase, **o seu** projeto Vercel e **as suas** chaves. Nunca se reutilizam o `.env.local`, as chaves VAPID, a service role nem os dados de Angra do Heroísmo.
 
 Resumo:
 1. [Copiar o repositório](#1-copiar-o-repositório)
-2. [Mudar o que é de Abrantes no código](#2-mudar-o-que-é-de-abrantes-no-código)
+2. [Mudar o que é de Angra do Heroísmo no código](#2-mudar-o-que-é-de-angra-do-heroísmo-no-código)
 3. [Criar a base de dados](#3-criar-a-base-de-dados)
 4. [Configurar o Supabase](#4-configurar-o-supabase)
 5. [Publicar na Vercel](#5-publicar-na-vercel)
@@ -18,9 +18,9 @@ Resumo:
 
 ## 1. Copiar o repositório
 
-- Criar um repositório novo (ex.: `desbravadores-angra`) a partir deste. Pode ser uma cópia com o histórico ou só com o estado atual.
+- Criar um repositório novo (ex.: `desbravadores-<cidade>`) a partir deste. Pode ser uma cópia com o histórico ou só com o estado atual.
 - **Não copiar:** `.env.local`, `.vercel/`, `.next/`, `node_modules/`, `graphify-out/` (já estão no `.gitignore`).
-- Na raiz há ficheiros só de Abrantes que podem ser apagados na cópia: `Musica-Reel-Anilha-24s.mp3`, `Aventura, Amizade e Fé.mp3`, `VanaWords-handoff.zip`.
+- Na raiz há ficheiros que o site não usa e podem ser apagados na cópia: `Musica-Reel-Anilha-24s.mp3`, `Aventura, Amizade e Fé.mp3`, `VanaWords-handoff.zip`.
 - O submódulo `vendor/pt-br` só é preciso para voltar a gerar a lista de palavras do VANTUR (`npm run words`).
 
 ```bash
@@ -29,15 +29,15 @@ npm install
 
 ---
 
-## 2. Mudar o que é de Abrantes no código
+## 2. Mudar o que é de Angra do Heroísmo no código
 
 ### 2.1 Nome do clube
-Trocar "Desbravadores (de) Abrantes", "DBV Abrantes" e "Abrantes" pelo nome do clube novo:
+Trocar "Clube de Desbravadores de Angra do Heroísmo", "Desbravadores Angra", "DBV Angra" e "Angra do Heroísmo" pelo nome do clube novo:
 
 | Onde | Ficheiro |
 | :--- | :--- |
 | Título e descrição do site (SEO, separador) | `app/layout.tsx` (linhas 10–11) |
-| Barra de navegação ("DBV Abrantes" / "Desbravadores Abrantes") | `components/layout/Navbar.tsx` (152–154) |
+| Barra de navegação ("DBV Angra" / "Desbravadores Angra") | `components/layout/Navbar.tsx` (152–154) |
 | Ecrãs de login/registo | `components/auth/AuthShell.tsx` (29, 42, 118) |
 | Rodapé | `components/landing/SiteFooter.tsx` (18, 33) |
 | Página de erro de autenticação | `app/auth/auth-code-error/page.tsx` (59, 112) |
@@ -56,13 +56,13 @@ Trocar "Desbravadores (de) Abrantes", "DBV Abrantes" e "Abrantes" pelo nome do c
 | Nome do pacote e README | `package.json` (`name`), `README.md` |
 
 ### 2.2 Landing page
-`components/landing/LandingPage.tsx` tem texto escrito para Abrantes (linhas ~142, 235, 247, 407–460 "O nosso clube", 752). Reescrever com a história e as fotos do clube novo.
+`components/landing/LandingPage.tsx` tem texto escrito para Angra do Heroísmo ("no coração do Atlântico", "natureza da Terceira", secção "O nosso clube"). Reescrever com a história e as fotos do clube novo.
 
 ### 2.3 Contactos
 `app/contacts/page.tsx` (linhas 26–29, 135, 177): Instagram, YouTube, email da direção e morada da sede.
 
 ### 2.4 Endereço do site
-O endereço público vem de `NEXT_PUBLIC_SITE_URL`, mas há sítios com o de Abrantes escrito:
+O endereço público vem de `NEXT_PUBLIC_SITE_URL`, mas há sítios com o de Angra escrito:
 
 | Ficheiro | O quê |
 | :--- | :--- |
@@ -70,7 +70,7 @@ O endereço público vem de `NEXT_PUBLIC_SITE_URL`, mas há sítios com o de Abr
 | `app/jogos/vana-trilha/como-jogar/page.tsx` (20) | URL por omissão |
 | `components/events/EventShareDialog.tsx` (40) | `SITE_URL` impresso na imagem de partilha |
 | `components/retrospective/RetroSlideView.tsx` (47) | `SITE_URL` impresso nas imagens da retrospetiva |
-| `components/vana-sketch/ProjectorView.tsx` (194) | "Entra em desbravadores-abrantes → Jogos" |
+| `components/vana-sketch/ProjectorView.tsx` (194) | "Entra em desbravadores-angra → Jogos" |
 | `components/vana-trilha/RunShareCard.tsx` (21) | só o comentário de exemplo |
 
 ### 2.5 Imagens
@@ -87,41 +87,38 @@ Substituir em `public/images/` mantendo **os mesmos nomes de ficheiro** (assim n
 Os logos dos jogos (`VanaQuest.png`, `VanaWords.png`, …) servem para qualquer clube.
 
 ### 2.6 Mapa
-- `utils/maps.ts` (14): `DEFAULT_CENTER`, o centro do mapa ao criar eventos. Para Angra do Heroísmo: `{ lat: 38.6546, lng: -27.2167 }`.
+- `utils/maps.ts` (14): `DEFAULT_CENTER`, o centro do mapa ao criar eventos. Agora está em Angra do Heroísmo: `{ lat: 38.6546, lng: -27.2167 }`.
 - `components/events/LocationPicker.tsx` (72): exemplo de morada no campo de local.
 
-### 2.7 Fuso horário (obrigatório nos Açores)
-O "dia do clube" (prémios diários, jogos a solo, rankings semanais, datas nos emails e nas imagens) está calculado em `Europe/Lisbon`. Nos Açores é **`Atlantic/Azores`** (uma hora a menos). Se ficar como está, os jogos diários mudam de dia às 23:00 de Angra.
+### 2.7 Fuso horário
+O "dia do clube" (prémios diários, jogos a solo, rankings semanais, Cofre, datas nos emails e nas imagens) está calculado em **`Atlantic/Azores`**. Num clube do continente ou da Madeira é **`Europe/Lisbon`** (uma hora a mais). Se ficar como está, os jogos diários mudam de dia à 01:00 do continente.
 
 Tem de ser mudado **no código e no SQL ao mesmo tempo**:
 
-- **Código:** trocar `Europe/Lisbon` por `Atlantic/Azores` em:
-  `app/admin/cofre/exportar/route.ts`, `app/admin/cofre/relatorio/page.tsx`, `app/admin/components/cofre/CofrePanel.tsx`, `app/admin/components/event-utils.ts`, `app/admin/vana-quest/page.tsx`, `app/jogos/page.tsx`, `app/leaderboard/page.tsx`, `app/points-history/page.tsx`, `components/leaderboard/SeasonHistory.tsx`, `components/events/EventShareDialog.tsx`, `components/landing/NextEventCard.tsx`, `components/perguntas/QuestionBoard.tsx`, `components/vana-arca/ArcaBoards.tsx`, `components/vana-arca/VanaArcaAdmin.tsx`, `components/vana-coro/QuestionQueueAdmin.tsx`, `components/vana-coro/WeeklyParticipation.tsx`, `lib/actions/daily-game-stats.ts`, `lib/email.ts`, `utils/event-rsvp.ts`, `utils/game-analytics.ts`, `utils/ranking-seasons.ts`, `utils/vana-arca.ts`, `utils/vana-codigo/day.ts`, `utils/vana-coro/schedule.ts`, `utils/vana-trilha.ts` (e os testes que o usem).
-- **SQL:** em `supabase-schema-completo.sql`, **antes de o correr**, trocar `Europe/Lisbon` por `Atlantic/Azores` em todo o ficheiro (30 linhas: `award_vantur_rewards`, `award_vana_sentinela_rewards`, `get_vana_sentinela_ranking`, `log_singleplayer_play`, `log_vana_sentinela_play`, `vana_codigo_day_start`, o valor por omissão de `vanatrilha_daily_runs.run_date`, no Cofre o valor por omissão de `club_cash_movements.occurred_on` e as funções `set_purchase_receiver`, `cofre_register`, `cofre_reverse`, `cofre_store_summary`, `cofre_record_sale` e `store_preorder_undo_ordered`, no VanaArca `vanaarca_start_run` e `vanaarca_next_prize_at`, e nas épocas do ranking a data do primeiro reset, `ranking_season_highlights` e `ranking_close_season_internal`).
+- **Código:** trocar `Atlantic/Azores` por `Europe/Lisbon` em `app`, `components`, `lib` e `utils` (e nos testes que o usem: os testes de horas estão escritos para os Açores).
+- **SQL:** em `supabase-schema-completo.sql`, **antes de o correr**, trocar `Atlantic/Azores` por `Europe/Lisbon` em todo o ficheiro (26 linhas: `award_vantur_rewards`, `log_singleplayer_play`, `vana_codigo_day_start`, o valor por omissão de `vanatrilha_daily_runs.run_date`, no Cofre o valor por omissão de `club_cash_movements.occurred_on` e as funções `set_purchase_receiver`, `cofre_register`, `cofre_reverse`, `cofre_store_summary`, `cofre_record_sale` e `store_preorder_undo_ordered`, no VanaArca `vanaarca_start_run` e `vanaarca_next_prize_at`, e nas épocas do ranking a data do primeiro reset, `ranking_season_highlights` e `ranking_close_season_internal`).
 
 Comando para fazer as duas coisas de uma vez (Git Bash):
 ```bash
-grep -rl "Europe/Lisbon" app components lib utils supabase-schema-completo.sql | xargs sed -i 's#Europe/Lisbon#Atlantic/Azores#g'
+grep -rl "Atlantic/Azores" app components lib utils supabase-schema-completo.sql | xargs sed -i 's#Atlantic/Azores#Europe/Lisbon#g'
 ```
 
-Também há comentários que dizem "Lisboa"; não afetam o funcionamento.
+Também há etiquetas e comentários que dizem "Açores" ou "Lisboa"; rever os visíveis.
 
 ### 2.8 Domínio interno dos perfis de criança
-`utils/club-families.ts` (31): `MANAGED_EMAIL_DOMAIN = 'family.desbravadores-abrantes.invalid'`. É o email falso dos perfis de criança sem email. Mudar para o clube novo (ex.: `family.desbravadores-angra.invalid`) **antes** de criar o primeiro perfil de criança, e atualizar `utils/club-families.test.ts`. Depois de haver perfis criados, já não se muda.
+`utils/club-families.ts` (31): `MANAGED_EMAIL_DOMAIN = 'family.desbravadores-angra.invalid'`. É o email falso dos perfis de criança sem email. Mudar para o clube novo (ex.: `family.desbravadores-<cidade>.invalid`) **antes** de criar o primeiro perfil de criança, e atualizar `utils/club-families.test.ts`. Depois de haver perfis criados, já não se muda.
 
 ### 2.9 Conteúdos regionais
-- **VanaSentinela** é sobre as pregações do Evangelista Jefferson Araújo em Abrantes (`utils/vana-sentinela/packs.ts`, `utils/vana-sentinela/packs/abrantes.json`, `app/jogos/vana-sentinela/page.tsx` (14, 82) e as etiquetas em `utils/game-analytics.ts` (15)). Opções: **desativar ou esconder** o jogo em Gestão → Jogos, ou criar packs próprios no mesmo formato (um `.json` por pack, registado em `packs.ts`).
 - **Agenda JA** (`utils/ja-agenda.ts`) lê a agenda nacional da Juventude Adventista (juventudeadventista.pt). Serve para qualquer clube da UPASD; confirmar que os eventos dos Açores aparecem como esperado.
-- **Notificações push:** `supabase/functions/send-push/index.ts` (25) tem `admin@desbravadoresabrantes.pt` como email VAPID por omissão. Definir o segredo `VAPID_EMAIL` com um email do clube novo.
+- **Notificações push:** `supabase/functions/send-push/index.ts` (25) tem `admin@desbravadoresangra.pt` como email VAPID por omissão. Definir o segredo `VAPID_EMAIL` com um email do clube novo.
 
 ### 2.10 O que NÃO é preciso mudar
 - Secções (Rebentos, Tições, Exploradores, Companheiros, Embaixadores), papéis, pontos e regras: são os da UPASD e estão na base de dados como enums.
 - Os jogos, os bancos de perguntas, versículos, packs do VanaSketch e a Pergunta da Semana: são genéricos.
-- Os testes que falam em "abrantes" (`lib/vana-sentinela/score-handler.test.ts`, `utils/vana-sentinela/game.test.ts`, `utils/game-analytics.test.ts`) só usam o nome do pack; só mudam se o pack mudar.
 
 Para confirmar que não ficou nada para trás:
 ```bash
-grep -rniE "abrantes|Europe/Lisbon" app components lib utils public supabase/functions supabase/templates --include=*.ts --include=*.tsx --include=*.json --include=*.js --include=*.html
+grep -rniE "angra|hero[íi]smo|terceira|Atlantic/Azores" app components lib utils public supabase/functions supabase/templates --include=*.ts --include=*.tsx --include=*.json --include=*.js --include=*.html
 ```
 
 ---
@@ -130,7 +127,7 @@ grep -rniE "abrantes|Europe/Lisbon" app components lib utils public supabase/fun
 
 1. Criar um projeto novo no [Supabase](https://supabase.com/dashboard) (região da UE, ex.: Frankfurt ou Londres).
 2. Confirmar o fuso do SQL (ponto 2.7).
-3. SQL Editor → colar `supabase-schema-completo.sql` → **Run**. Cria tudo numa só transação: tabelas, funções, RLS, permissões, os buckets `imagens` e `cofre-comprovativos`, Realtime, o trigger que cria o perfil no registo e os dados iniciais dos jogos. Não traz nenhum dado de Abrantes (membros, eventos, pontos, produtos).
+3. SQL Editor → colar `supabase-schema-completo.sql` → **Run**. Cria tudo numa só transação: tabelas, funções, RLS, permissões, os buckets `imagens` e `cofre-comprovativos`, Realtime, o trigger que cria o perfil no registo e os dados iniciais dos jogos. Não traz nenhum dado de Angra do Heroísmo (membros, eventos, pontos, produtos).
 
 > [!WARNING]
 > Se depois disso entrar uma migração nova neste repositório (`supabase-migration-*.sql`), corre-se também no projeto do clube novo. Ver a ordem das migrações no `README.md`.
@@ -167,7 +164,7 @@ grep -rniE "abrantes|Europe/Lisbon" app components lib utils public supabase/fun
 | `NEXT_PUBLIC_SUPABASE_URL` | URL do projeto Supabase novo |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | anon key do projeto novo |
 | `SUPABASE_SERVICE_ROLE_KEY` | service role do projeto novo |
-| `NEXT_PUBLIC_SITE_URL` | endereço do site novo (ex.: `https://desbravadores-angra.vercel.app`) |
+| `NEXT_PUBLIC_SITE_URL` | endereço do site novo (ex.: `https://desbravadores-<cidade>.vercel.app`) |
 | `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | as chaves VAPID **novas** do ponto 4.5 |
 | `GMAIL_USER`, `GMAIL_APP_PASSWORD` | Gmail do clube novo (palavra-passe de aplicação, com verificação em 2 passos) |
 | `VANACORO_AI_API_KEY` | opcional, chave do Groq (ou outra API compatível com OpenAI) para o VanaCoro |
@@ -190,17 +187,17 @@ grep -rniE "abrantes|Europe/Lisbon" app components lib utils public supabase/fun
    ```
 3. No painel `/admin`:
    - **Membros:** nomear dirigentes (com a secção) e ajudantes, à medida que os membros se registam.
-   - **Jogos:** escolher que jogos ficam ativos (desativar o VanaSentinela se não houver packs próprios). O VanaArca nasce escondido e só para a liderança: ao abri-lo a todos, correr uma vez o `UPDATE … launched_at = now()` do fim de `supabase-setup-vana-arca.sql` para a primeira semana do ranking não contar as partidas de teste.
+   - **Jogos:** escolher que jogos ficam ativos. O VanaArca nasce escondido e só para a liderança: ao abri-lo a todos, correr uma vez o `UPDATE … launched_at = now()` do fim de `supabase-setup-vana-arca.sql` para a primeira semana do ranking não contar as partidas de teste.
    - **Loja:** criar os produtos e rever a taxa do Gold.
    - **Cofre:** cada coordenador regista a contagem inicial do dinheiro do clube que já tem.
    - **Eventos:** criar os primeiros eventos.
-   - Pergunta da Semana (`/admin/vana-coro`): gerar um link de convite novo e agendar a fila de perguntas.
+   - Pergunta da Semana (`/admin/vana-voice`): gerar um link de convite novo e agendar a fila de perguntas.
 
 ---
 
 ## 7. Verificação final
 
-- [ ] O `grep` do ponto 2.10 não encontra nada de Abrantes (a não ser o que se decidiu manter).
+- [ ] O `grep` do ponto 2.10 não encontra nada de Angra do Heroísmo (a não ser o que se decidiu manter).
 - [ ] O fuso está igual no código e no SQL.
 - [ ] Registo com um email novo: chega o email de confirmação, o link volta ao site e o onboarding cria o perfil na classe certa.
 - [ ] O primeiro coordenador vê todas as abas do `/admin`.

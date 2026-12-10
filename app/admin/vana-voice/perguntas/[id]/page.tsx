@@ -15,7 +15,7 @@ export default async function VanaCoroReviewPage({ params }: { params: Promise<{
   const { id } = await params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect(`/login?next=/admin/vana-coro/perguntas/${id}`)
+  if (!user) redirect(`/login?next=/admin/vana-voice/perguntas/${id}`)
 
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle()
   if (effectiveRole(profile) !== 'coordenador') redirect('/admin?tab=games')
@@ -28,7 +28,7 @@ export default async function VanaCoroReviewPage({ params }: { params: Promise<{
     <div className="min-h-screen bg-stone-50">
       <Navbar user={user} profile={profile} />
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-8">
-        <Link href="/admin/vana-coro" className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-700">
+        <Link href="/admin/vana-voice" className="inline-flex items-center gap-1 text-sm font-semibold text-slate-500 hover:text-slate-700">
           <ChevronLeft className="h-4 w-4" /> Perguntas
         </Link>
         {data === 'missing' ? (

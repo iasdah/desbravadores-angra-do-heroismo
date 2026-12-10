@@ -171,19 +171,6 @@ export const GAMES: GameDefinition[] = [
     singlePlayer: true,
   },
   {
-    id: "vana-sentinela",
-    title: "VanaSentinela",
-    description:
-      "Verdade ou Distorção? Arrasta as cartas e mostra que estiveste atento à pregação!",
-    image: "/images/VanaSentinela.jpeg",
-    href: "/jogos/vana-sentinela",
-    loginHref: "/jogos/vana-sentinela",
-    color: "from-emerald-500 via-indigo-800 to-orange-500",
-    requiresAuth: false,
-    adminCoordOnly: false,
-    singlePlayer: true,
-  },
-  {
     id: "vana-arca",
     title: "VanaArca",
     description:
@@ -206,9 +193,9 @@ export const GAMES: GameDefinition[] = [
     description:
       "O que é que o JA disse? Adivinha as respostas mais populares e ganha pela tua equipa!",
     image: "/images/VanaVoice.jpeg",
-    href: "/jogos/vana-coro",
-    loginHref: "/jogos/vana-coro",
-    adminHref: "/admin/vana-coro",
+    href: "/jogos/vana-voice",
+    loginHref: "/jogos/vana-voice",
+    adminHref: "/admin/vana-voice",
     color: "from-fuchsia-600 via-purple-800 to-amber-400",
     requiresAuth: false,
     adminCoordOnly: true,

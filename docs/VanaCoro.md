@@ -1,7 +1,10 @@
 # VanaCoro: O que é que o JA disse?
 
 **Especificação de construção para o Claude Code.**
-Jogo #10 do Centro de Jogos dos Desbravadores de Abrantes. É o 6.º jogo ao vivo.
+Jogo #10 do Centro de Jogos dos Desbravadores de Angra do Heroísmo. É o 6.º jogo ao vivo.
+
+> [!NOTE]
+> No site o jogo chama-se **VanaVoice** e as rotas são `/jogos/vana-voice` e `/admin/vana-voice` (os endereços antigos `vana-coro` redirecionam). Na base de dados, nas pastas do código e nos sons continua a ser `vana-coro` / `vanacoro_*` / `VanaCoro`.
 
 > **Como usar este documento:** lê-o todo antes de escrever código.
 > - As secções 1 a 4 são a *bíblia do jogo*: o conceito, as regras e o que fica escondido.
@@ -19,11 +22,11 @@ Jogo #10 do Centro de Jogos dos Desbravadores de Abrantes. É o 6.º jogo ao viv
 | **Nome** | VanaCoro (subtítulo no jogo: *"O que é que o JA disse?"*) |
 | **Género** | Family Feud / "100 Portugueses Disseram", com respostas recolhidas no próprio clube |
 | **Para quando** | Programas JA no salão da igreja: palco, projetor e duas equipas. ~1× por mês, ou menos |
-| **Rota do jogo** | `/jogos/vana-coro` |
+| **Rota do jogo** | `/jogos/vana-voice` |
 | **Rota da recolha** | `/perguntas`, **sem nenhuma referência ao VanaCoro** (ver §2) |
 | **Prefixo BD** | `vanacoro_` |
 | **Branch** | `feature/VanaCoro` (a partir de `master`) |
-| **Referências de padrões** | VanaQuest (sessões com PIN, convidados, `awardSessionPoints`), VanaSketch (`CinematicPodium`, packs, áudio), VanaCamp (`types/` + `utils/` + `lib/actions/`, RLS estrita), VanaSentinela (convidados com id anónimo no browser e rota de API com *service role*) |
+| **Referências de padrões** | VanaQuest (sessões com PIN, convidados, `awardSessionPoints`), VanaSketch (`CinematicPodium`, packs, áudio), VanaCamp (`types/` + `utils/` + `lib/actions/`, RLS estrita) |
 
 **A ideia:** durante a semana, os membros e os convidados respondem a uma pergunta aberta na
 "Pergunta da Semana" ("O que nunca falta num acampamento?"). As respostas iguais são agrupadas
@@ -41,10 +44,10 @@ adivinhar **as respostas mais populares**, reveladas uma a uma no projetor.
 
 ### 1.2 Convenções (respeitar à risca)
 ```
-app/jogos/vana-coro/...               rotas do jogo ao vivo
+app/jogos/vana-voice/...               rotas do jogo ao vivo
 app/perguntas/...                     rotas da recolha (sem "coro" no nome!)
 app/api/perguntas/resposta/route.ts   envio de respostas (sem "coro" no nome!)
-app/admin/vana-coro/...               gestão (só coordenação)
+app/admin/vana-voice/...               gestão (só coordenação)
 components/vana-coro/*.tsx            componentes do jogo e do admin
 components/perguntas/*.tsx            componentes da recolha (sem "coro" no nome!)
 lib/actions/vana-coro.ts              server actions do jogo e do admin
@@ -94,8 +97,8 @@ Consequências técnicas:
   A coordenação pode **gerar um novo** no admin, e o antigo deixa de funcionar na hora. O token tem ~8 caracteres
   base62 aleatórios (`crypto.getRandomValues`).
 - Cada pergunta tem `allow_guests` (por omissão `true`). Se for `false`, os convidados não a veem.
-- O convidado recebe um `guest_id` (UUID) guardado em `localStorage`, com o padrão try/catch e fallback em
-  memória de `components/vana-sentinela/storage.ts`. Usar uma chave neutra: `perguntas-guest-id`.
+- O convidado recebe um `guest_id` (UUID) guardado em `localStorage`, com try/catch e fallback em
+  memória (`components/perguntas/storage.ts`). Usar uma chave neutra: `perguntas-guest-id`.
   Não se pede alcunha.
 
 ### 2.2 Regras de resposta
@@ -377,7 +380,7 @@ Sem chave configurada, o botão "Agrupar com IA" aparece desativado com a explic
 - Exportar `maxDuration` na rota/página se for preciso. Confirmar o limite das funções no plano gratuito da Vercel.
 
 ### 6.3 Camada 3: revisão humana (obrigatória)
-`/admin/vana-coro/perguntas/[id]`:
+`/admin/vana-voice/perguntas/[id]`:
 - Lista de grupos ordenada por votos (pessoas distintas), com o emoji, o nome editável, a origem (auto/IA/manual) e as respostas originais lá dentro.
 - Ações: **juntar** (selecionar 2+ e "Juntar", e o grupo final fica `manual`), **tirar** uma resposta para um grupo novo ou para outro grupo
   (drag & drop no desktop, menu "Mover para…" no telemóvel), **mudar o nome e o emoji**, **esconder** um grupo ou uma resposta, **apagar** uma resposta.
@@ -393,7 +396,7 @@ Sem chave configurada, o botão "Agrupar com IA" aparece desativado com a explic
   que a pergunta está aberta e o `allow_guests`, o tamanho, o limite de 3 e os limites de pedidos. Normaliza e insere.
   Se for membro e a resposta for a 1.ª nessa pergunta, chama a RPC `award_question_answer_reward(question_id)` (nome neutro),
   que insere em `vanacoro_answer_rewards` (`ON CONFLICT DO NOTHING`) e só nesse caso no `points_log`
-  (`description = 'Pergunta da Semana'`). Lógica testável num `handler.ts` à parte, como o `lib/vana-sentinela/score-handler.ts`.
+  (`description = 'Pergunta da Semana'`). Lógica testável num `handler.ts` à parte (`lib/perguntas/handler.ts`).
 - `DELETE /api/perguntas/resposta`: apaga a própria resposta enquanto a pergunta estiver aberta. **Não** tira os +5 XP.
 - Leitura: `get_open_questions(token?, guest_id?)` devolve as perguntas abertas com as respostas da própria pessoa e quantas faltam.
   Também pode ser uma server action com *service role*.
@@ -424,7 +427,7 @@ Sem chave configurada, o botão "Agrupar com IA" aparece desativado com a explic
 UI: mobile-first, simples e acolhedora, com um campo de texto + "Enviar" e chips com as respostas já dadas (com ✕ para apagar).
 Sem nenhuma estética de jogo.
 
-### 8.2 Admin: `/admin/vana-coro` (só coordenação)
+### 8.2 Admin: `/admin/vana-voice` (só coordenação)
 - **Fila:** perguntas com o estado calculado (na fila / agendada / aberta / a rever / pronta / jogada), as datas, o n.º de pessoas
   e um botão para editar. "Nova pergunta", "Agendar fila", interruptor **Modo turbo**.
 - **Banco:** "Tens **6** perguntas prontas · um jogo precisa de ~8–9", com uma barra de progresso.
@@ -435,19 +438,19 @@ Sem nenhuma estética de jogo.
 ### 8.3 Jogo ao vivo (padrão de 3 ecrãs)
 | Rota | Ecrã |
 |---|---|
-| `/jogos/vana-coro` | hub: criar sessão (anfitrião) ou entrar por PIN |
-| `/jogos/vana-coro/[id]/control` | anfitrião: quadro completo com pontos, botões Revelar / ❌ / Controlo A·B / Roubo certo·errado / Desfazer / Próxima ronda, campo de sugestão (§3.4) |
-| `/jogos/vana-coro/[id]/present` | projetor: lobby com QR `/j/[code]`, quadro de 5 espaços, ❌ gigantes com som, pontuações, pote, "×2" na última ronda, pódio |
-| `/jogos/vana-coro/[id]/play` | jogador: equipa, pontuação e quadro revelado; o capitão tem o **"Já sei!"** grande durante o duelo (vibra com `utils/vibrate.ts`) |
-| `/jogos/vana-coro/[id]/as/[playerId]` | anfitrião a fazer de bot |
+| `/jogos/vana-voice` | hub: criar sessão (anfitrião) ou entrar por PIN |
+| `/jogos/vana-voice/[id]/control` | anfitrião: quadro completo com pontos, botões Revelar / ❌ / Controlo A·B / Roubo certo·errado / Desfazer / Próxima ronda, campo de sugestão (§3.4) |
+| `/jogos/vana-voice/[id]/present` | projetor: lobby com QR `/j/[code]`, quadro de 5 espaços, ❌ gigantes com som, pontuações, pote, "×2" na última ronda, pódio |
+| `/jogos/vana-voice/[id]/play` | jogador: equipa, pontuação e quadro revelado; o capitão tem o **"Já sei!"** grande durante o duelo (vibra com `utils/vibrate.ts`) |
+| `/jogos/vana-voice/[id]/as/[playerId]` | anfitrião a fazer de bot |
 
 - Projetor: o clique "Clica para ativar o áudio e o ecrã inteiro" usa `enterFullscreen()` de `utils/fullscreen.ts`.
 - Revelação: a carta vira com o emoji, o nome e os pontos, e toca o som de "ding". Falha: um ❌ vermelho em ecrã inteiro durante ~1 s, com o som de erro.
 - Efeitos: `components/presentation-effects/` (`FxEngine`, `SoundSynth`) para os confettis no fim da ronda e do jogo.
 - Registar em `utils/games.ts`: `id: "vana-coro"`, `title: "VanaCoro"`,
   `description: "O que é que o JA disse? Adivinha as respostas mais populares e ganha pela tua equipa!"`,
-  `singlePlayer: false`, `requiresAuth: false`, `adminCoordOnly: true`, `isNew: true`, `adminHref: "/admin/vana-coro"`.
-- Middleware: acrescentar à allowlist `/jogos/vana-coro` (para os convidados entrarem no jogo), `/perguntas` e `/api/perguntas`.
+  `singlePlayer: false`, `requiresAuth: false`, `adminCoordOnly: true`, `isNew: true`, `adminHref: "/admin/vana-voice"`.
+- Middleware: acrescentar à allowlist `/jogos/vana-voice` (para os convidados entrarem no jogo), `/perguntas` e `/api/perguntas`.
   As páginas `/perguntas` fazem a sua própria verificação (sessão ou token).
 
 ---
@@ -507,13 +510,13 @@ analítica no `GameAnalyticsPanel` e uma página "Como jogar" para a liderança.
 ---
 
 ## 12. Armadilhas deste repositório
-1. **O middleware bloqueia rotas públicas:** acrescentar `/perguntas`, `/api/perguntas` e `/jogos/vana-coro` à allowlist em `utils/supabase/middleware.ts`. Atenção também ao redirecionamento para o onboarding (perfil sem `birth_date`).
+1. **O middleware bloqueia rotas públicas:** acrescentar `/perguntas`, `/api/perguntas` e `/jogos/vana-voice` à allowlist em `utils/supabase/middleware.ts`. Atenção também ao redirecionamento para o onboarding (perfil sem `birth_date`).
 2. **Fuso horário:** a Vercel corre em UTC. As aberturas às 18:00 calculam-se em `Europe/Lisbon`, em TS com `Intl.DateTimeFormat` e em SQL com `AT TIME ZONE 'Europe/Lisbon'`.
 3. **XP e Gold só via `points_log`.** Nunca `update profiles`.
 4. **Não há runner de migrações:** os `.sql` são corridos à mão no Supabase. Tudo tem de ser idempotente.
 5. **O realtime vaza colunas:** nenhuma tabela com respostas, grupos ou quadro entra na publicação.
 6. **`.single()` rebenta:** usar `.maybeSingle()` para tudo o que pode não existir.
-7. **`localStorage` falha em modo privado:** try/catch e fallback em memória, como em `components/vana-sentinela/storage.ts`.
+7. **`localStorage` falha em modo privado:** try/catch e fallback em memória, como em `components/perguntas/storage.ts`.
 8. **Disfarce:** nada de "coro" em `app/perguntas`, `components/perguntas`, `app/api/perguntas`, nos textos, títulos, metadados, `description` do `points_log` nem no corpo do push.
 9. **`?next=` no login:** usar o parâmetro que `app/login` respeita (o `utils/safe-next-path.ts`).
 10. **Jogadores não recarregam a página** (perde-se a ativação da vibração). Só o anfitrião faz `router.refresh()`/`reload`, como no padrão dos jogos ao vivo.

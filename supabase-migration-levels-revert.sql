@@ -1,5 +1,5 @@
 -- ============================================
--- REVERTER NÍVEIS PARA "COMEÇA NO 1" — Desbravadores Abrantes
+-- REVERTER NÍVEIS PARA "COMEÇA NO 1" — Desbravadores Angra do Heroísmo
 -- ============================================
 -- Anula a migração "levels-start-zero" (que já foi corrida).
 -- Convenção final: Nível = floor(XP/1000) + 1 — todo o membro registado

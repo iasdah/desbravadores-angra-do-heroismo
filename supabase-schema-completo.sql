@@ -1,5 +1,5 @@
 -- ===========================================================================
--- DESBRAVADORES ABRANTES — BASE DE DADOS COMPLETA (Supabase / PostgreSQL)
+-- DESBRAVADORES ANGRA DO HEROÍSMO — BASE DE DADOS COMPLETA (Supabase / PostgreSQL)
 -- ===========================================================================
 --
 -- Cria de raiz TODA a base de dados da plataforma num projeto Supabase novo e
@@ -87,8 +87,6 @@
 --       vanaespada_verses, vanaespada_sessions, vanaespada_players,
 --       vanaespada_session_rounds, vanaespada_answers, vanaespada_decks,
 --       vanaespada_deck_rounds, vanaespada_drill_prompts (Modo B: só schema)
---   VanaSentinela:
---       vana_sentinela_scores
 --   VanaArca:
 --       vanaarca_settings, vanaarca_runs, vanaarca_weekly_payouts
 --   VanaCoro e Pergunta da Semana:
@@ -602,79 +600,6 @@ BEGIN
     'awarded', true,
     'multiplier', v_multiplier,
     'message', 'Mensagem decifrada! Ganhaste ' || v_amount || ' XP e ' || v_amount || ' Gold 🪙'
-      || CASE WHEN v_multiplier > 1 THEN ' (' || public.points_multiplier_label(v_multiplier) || '!)' ELSE '' END
-  );
-END;
-$$;
-
-
---
--- Name: award_vana_sentinela_rewards(uuid); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.award_vana_sentinela_rewards(p_score_id uuid) RETURNS jsonb
-    LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public'
-    AS $$
-DECLARE
-  v_score public.vana_sentinela_scores%ROWTYPE;
-  v_day_start timestamptz := ((now() AT TIME ZONE 'Atlantic/Azores')::date)::timestamp AT TIME ZONE 'Atlantic/Azores';
-  v_city text;
-  v_desc_base text;
-  v_desc text;
-  v_amount integer;
-  v_multiplier numeric := 1;
-BEGIN
-  SELECT * INTO v_score FROM public.vana_sentinela_scores WHERE id = p_score_id;
-  IF NOT FOUND OR auth.uid() IS NULL OR v_score.user_id IS DISTINCT FROM auth.uid() THEN
-    RAISE EXCEPTION 'Não autorizado.';
-  END IF;
-
-  -- Só rondas de hoje
-  IF v_score.created_at < v_day_start THEN
-    RETURN jsonb_build_object('awarded', false, 'message', null);
-  END IF;
-
-  v_city := CASE v_score.pack
-    WHEN 'abrantes' THEN 'Abrantes'
-    WHEN 'entroncamento' THEN 'Entroncamento'
-    WHEN 'ourem' THEN 'Ourém'
-    WHEN 'tomar' THEN 'Tomar'
-    ELSE initcap(v_score.pack)
-  END;
-  v_desc_base := 'VanaSentinela — ' || v_city;
-
-  -- Um prémio por pack por dia (o sufixo das certas/multiplicador não conta)
-  IF EXISTS (
-    SELECT 1 FROM public.points_log
-    WHERE target_user_id = v_score.user_id
-      AND description LIKE v_desc_base || '%'
-      AND created_at >= v_day_start
-  ) THEN
-    RETURN jsonb_build_object(
-      'awarded', false,
-      'message', 'Já recebeste o prémio de hoje neste pack. Volta amanhã!'
-    );
-  END IF;
-
-  v_amount := CASE WHEN v_score.correct >= 14 THEN 15 WHEN v_score.correct >= 11 THEN 10 ELSE 5 END;
-  v_desc := v_desc_base || ' (' || v_score.correct || '/' || v_score.total || ' certas)';
-
-  v_multiplier := public.game_points_multiplier('vana-sentinela');
-  IF v_multiplier > 1 THEN
-    v_amount := public.apply_points_multiplier(v_amount, v_multiplier);
-    v_desc := v_desc || ' (pontos ' || public.points_multiplier_label(v_multiplier) || ')';
-  END IF;
-
-  INSERT INTO public.points_log (target_user_id, awarded_by_user_id, amount_xp, amount_gold, description)
-  VALUES (v_score.user_id, v_score.user_id, v_amount, v_amount, v_desc);
-
-  RETURN jsonb_build_object(
-    'awarded', true,
-    'xp', v_amount,
-    'gold', v_amount,
-    'multiplier', v_multiplier,
-    'message', 'Ganhaste ' || v_amount || ' XP e ' || v_amount || ' Gold 🪙'
       || CASE WHEN v_multiplier > 1 THEN ' (' || public.points_multiplier_label(v_multiplier) || '!)' ELSE '' END
   );
 END;
@@ -1598,52 +1523,6 @@ $$;
 
 
 --
--- Name: get_vana_sentinela_ranking(text, text, integer, uuid); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.get_vana_sentinela_ranking(p_pack text, p_period text DEFAULT 'sempre'::text, p_limit integer DEFAULT 10, p_guest_id uuid DEFAULT NULL::uuid) RETURNS TABLE(score_id uuid, rank_position bigint, full_name text, avatar_url text, section text, is_guest boolean, points integer, correct integer, total integer, duration_ms integer, created_at timestamp with time zone, is_me boolean)
-    LANGUAGE sql STABLE SECURITY DEFINER
-    SET search_path TO 'public'
-    AS $$
-  WITH since AS (
-    SELECT CASE
-      WHEN p_period = 'semana'
-        -- A semana começa ao domingo (EXTRACT(DOW) dá 0 ao domingo).
-        THEN ((now() AT TIME ZONE 'Atlantic/Azores')::date
-              - EXTRACT(DOW FROM now() AT TIME ZONE 'Atlantic/Azores')::int)::timestamp AT TIME ZONE 'Atlantic/Azores'
-      ELSE NULL
-    END AS t
-  ),
-  best AS (
-    SELECT DISTINCT ON (COALESCE(s.user_id, s.guest_id)) s.*
-    FROM public.vana_sentinela_scores s, since
-    WHERE s.pack = p_pack
-      AND (since.t IS NULL OR s.created_at >= since.t)
-    ORDER BY COALESCE(s.user_id, s.guest_id), s.points DESC, s.correct DESC, s.duration_ms ASC, s.created_at ASC
-  ),
-  ranked AS (
-    SELECT b.*,
-           row_number() OVER (ORDER BY b.points DESC, b.correct DESC, b.duration_ms ASC, b.created_at ASC) AS pos,
-           CASE
-             WHEN b.user_id IS NOT NULL THEN auth.uid() IS NOT NULL AND b.user_id = auth.uid()
-             ELSE p_guest_id IS NOT NULL AND b.guest_id = p_guest_id
-           END AS mine
-    FROM best b
-  )
-  SELECT r.id, r.pos,
-         COALESCE(p.full_name, r.guest_name), p.avatar_url, p.section::text,
-         r.user_id IS NULL,
-         r.points, r.correct, r.total, r.duration_ms, r.created_at,
-         r.mine
-  FROM ranked r
-  LEFT JOIN public.profiles p ON p.id = r.user_id
-  WHERE (r.user_id IS NULL OR p.id IS NOT NULL)
-    AND (r.pos <= LEAST(GREATEST(COALESCE(p_limit, 10), 1), 50) OR r.mine)
-  ORDER BY r.pos;
-$$;
-
-
---
 -- Name: get_vanaespada_host_answers(uuid); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -2201,39 +2080,6 @@ BEGIN
     END IF;
   EXCEPTION WHEN others THEN
     RAISE WARNING 'log_singleplayer_play(%): %', v_game, SQLERRM;
-  END;
-  RETURN NEW;
-END;
-$$;
-
-
---
--- Name: log_vana_sentinela_play(); Type: FUNCTION; Schema: public; Owner: -
---
-
-CREATE FUNCTION public.log_vana_sentinela_play() RETURNS trigger
-    LANGUAGE plpgsql SECURITY DEFINER
-    SET search_path TO 'public'
-    AS $$
-BEGIN
-  IF NEW.user_id IS NULL THEN
-    RETURN NEW; -- convidado sem conta
-  END IF;
-  BEGIN
-    INSERT INTO public.game_plays AS gp
-      (game_id, user_id, mode, play_date, started_at, last_activity_at, finished_at, is_finished, is_won, attempts)
-    VALUES (
-      'vana-sentinela', NEW.user_id, NEW.pack, (NEW.created_at AT TIME ZONE 'Atlantic/Azores')::date,
-      NEW.created_at - make_interval(secs => NEW.duration_ms / 1000.0), NEW.created_at, NEW.created_at,
-      true, NEW.correct >= 11, 1
-    )
-    ON CONFLICT (game_id, user_id, mode, play_date) DO UPDATE SET
-      last_activity_at = EXCLUDED.last_activity_at,
-      finished_at = EXCLUDED.finished_at,
-      is_won = gp.is_won OR EXCLUDED.is_won,
-      attempts = COALESCE(gp.attempts, 0) + 1;
-  EXCEPTION WHEN others THEN
-    RAISE WARNING 'log_vana_sentinela_play: %', SQLERRM;
   END;
   RETURN NEW;
 END;
@@ -4314,7 +4160,7 @@ CREATE TABLE public.game_plays (
     is_won boolean DEFAULT false NOT NULL,
     attempts integer,
     points_total integer,
-    CONSTRAINT game_plays_game_id_check CHECK ((game_id = ANY (ARRAY['vantur'::text, 'vana-codigo'::text, 'vana-trilha'::text, 'vana-sentinela'::text, 'vana-arca'::text])))
+    CONSTRAINT game_plays_game_id_check CHECK ((game_id = ANY (ARRAY['vantur'::text, 'vana-codigo'::text, 'vana-trilha'::text, 'vana-arca'::text])))
 );
 
 
@@ -4995,30 +4841,6 @@ CREATE TABLE public.vana_quests (
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     theme text DEFAULT 'normal'::text NOT NULL,
     CONSTRAINT vana_quests_theme_check CHECK ((theme ~ '^[a-z0-9-]{1,30}$'::text))
-);
-
-
---
--- Name: vana_sentinela_scores; Type: TABLE; Schema: public; Owner: -
---
-
-CREATE TABLE public.vana_sentinela_scores (
-    id uuid DEFAULT gen_random_uuid() NOT NULL,
-    pack text NOT NULL,
-    user_id uuid,
-    guest_id uuid,
-    guest_name text,
-    points integer NOT NULL,
-    correct integer NOT NULL,
-    total integer DEFAULT 15 NOT NULL,
-    max_combo integer NOT NULL,
-    duration_ms integer NOT NULL,
-    created_at timestamp with time zone DEFAULT now() NOT NULL,
-    CONSTRAINT vana_sentinela_scores_correct_check CHECK (((correct >= 0) AND (correct <= 15))),
-    CONSTRAINT vana_sentinela_scores_duration_ms_check CHECK ((duration_ms > 0)),
-    CONSTRAINT vana_sentinela_scores_max_combo_check CHECK (((max_combo >= 0) AND (max_combo <= 15))),
-    CONSTRAINT vana_sentinela_scores_player_chk CHECK ((((user_id IS NOT NULL) AND (guest_id IS NULL) AND (guest_name IS NULL)) OR ((user_id IS NULL) AND (guest_id IS NOT NULL) AND ((char_length(guest_name) >= 2) AND (char_length(guest_name) <= 20))))),
-    CONSTRAINT vana_sentinela_scores_points_check CHECK ((points >= 0))
 );
 
 
@@ -6027,7 +5849,6 @@ INSERT INTO public.game_settings (game_id, enabled, allowed_roles, updated_by, u
 INSERT INTO public.game_settings (game_id, enabled, allowed_roles, updated_by, updated_at, hidden, points_multiplier, multiplier_starts_at, multiplier_ends_at) VALUES ('vana-sketch', true, '{dirigente,coordenador}', NULL, '2026-11-03 21:30:17.702+00', true, 1.00, NULL, NULL);
 INSERT INTO public.game_settings (game_id, enabled, allowed_roles, updated_by, updated_at, hidden, points_multiplier, multiplier_starts_at, multiplier_ends_at) VALUES ('vana-codigo', true, '{dirigente,coordenador}', NULL, '2026-11-03 21:30:17.704+00', true, 1.00, NULL, NULL);
 INSERT INTO public.game_settings (game_id, enabled, allowed_roles, updated_by, updated_at, hidden, points_multiplier, multiplier_starts_at, multiplier_ends_at) VALUES ('vana-espada', true, '{dirigente,coordenador}', NULL, '2026-11-03 21:30:17.705+00', true, 1.00, NULL, NULL);
-INSERT INTO public.game_settings (game_id, enabled, allowed_roles, updated_by, updated_at, hidden, points_multiplier, multiplier_starts_at, multiplier_ends_at) VALUES ('vana-sentinela', true, '{desbravador,dirigente,coordenador}', NULL, '2026-11-03 21:30:18.121+00', false, 1.00, NULL, NULL);
 INSERT INTO public.game_settings (game_id, enabled, allowed_roles, updated_by, updated_at, hidden, points_multiplier, multiplier_starts_at, multiplier_ends_at) VALUES ('vana-coro', true, '{coordenador}', NULL, '2026-11-03 21:30:18.364+00', true, 1.00, NULL, NULL);
 INSERT INTO public.game_settings (game_id, enabled, allowed_roles, updated_by, updated_at, hidden, points_multiplier, multiplier_starts_at, multiplier_ends_at) VALUES ('vana-arca', true, '{dirigente,coordenador}', NULL, '2026-11-21 00:00:00+00', true, 1.00, NULL, NULL);
 
@@ -6203,12 +6024,6 @@ INSERT INTO public.store_settings (id, base_gold_per_euro, reference_total_gold,
 
 --
 -- Data for Name: vana_quests; Type: TABLE DATA; Schema: public; Owner: -
---
-
-
-
---
--- Data for Name: vana_sentinela_scores; Type: TABLE DATA; Schema: public; Owner: -
 --
 
 
@@ -7425,14 +7240,6 @@ ALTER TABLE ONLY public.vana_quests
 
 
 --
--- Name: vana_sentinela_scores vana_sentinela_scores_pkey; Type: CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.vana_sentinela_scores
-    ADD CONSTRAINT vana_sentinela_scores_pkey PRIMARY KEY (id);
-
-
---
 -- Name: vanacamp_events vanacamp_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -8006,27 +7813,6 @@ CREATE INDEX idx_vana_codigo_sessions_user ON public.vana_codigo_sessions USING 
 
 
 --
--- Name: idx_vana_sentinela_scores_guest_created; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_vana_sentinela_scores_guest_created ON public.vana_sentinela_scores USING btree (guest_id, created_at DESC);
-
-
---
--- Name: idx_vana_sentinela_scores_pack_points; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_vana_sentinela_scores_pack_points ON public.vana_sentinela_scores USING btree (pack, points DESC);
-
-
---
--- Name: idx_vana_sentinela_scores_user_created; Type: INDEX; Schema: public; Owner: -
---
-
-CREATE INDEX idx_vana_sentinela_scores_user_created ON public.vana_sentinela_scores USING btree (user_id, created_at DESC);
-
-
---
 -- Name: idx_vantur_sessions_user; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -8367,13 +8153,6 @@ CREATE TRIGGER tr_check_qr_limit BEFORE INSERT ON public.qr_scans FOR EACH ROW E
 --
 
 CREATE TRIGGER trg_game_plays_vana_codigo AFTER INSERT OR UPDATE ON public.vana_codigo_sessions FOR EACH ROW EXECUTE FUNCTION public.log_singleplayer_play('vana-codigo');
-
-
---
--- Name: vana_sentinela_scores trg_game_plays_vana_sentinela; Type: TRIGGER; Schema: public; Owner: -
---
-
-CREATE TRIGGER trg_game_plays_vana_sentinela AFTER INSERT ON public.vana_sentinela_scores FOR EACH ROW EXECUTE FUNCTION public.log_vana_sentinela_play();
 
 
 --
@@ -9009,14 +8788,6 @@ ALTER TABLE ONLY public.vana_quest_sessions
 
 ALTER TABLE ONLY public.vana_quests
     ADD CONSTRAINT vana_quests_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.profiles(id) ON DELETE SET NULL;
-
-
---
--- Name: vana_sentinela_scores vana_sentinela_scores_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
---
-
-ALTER TABLE ONLY public.vana_sentinela_scores
-    ADD CONSTRAINT vana_sentinela_scores_user_id_fkey FOREIGN KEY (user_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
 
 
 --
@@ -10529,33 +10300,6 @@ CREATE POLICY vana_quests_update ON public.vana_quests FOR UPDATE USING ((public
 
 
 --
--- Name: vana_sentinela_scores; Type: ROW SECURITY; Schema: public; Owner: -
---
-
-ALTER TABLE public.vana_sentinela_scores ENABLE ROW LEVEL SECURITY;
-
---
--- Name: vana_sentinela_scores vana_sentinela_scores_delete_coord; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY vana_sentinela_scores_delete_coord ON public.vana_sentinela_scores FOR DELETE USING ((public.get_my_role() = 'coordenador'::text));
-
-
---
--- Name: vana_sentinela_scores vana_sentinela_scores_select_coord; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY vana_sentinela_scores_select_coord ON public.vana_sentinela_scores FOR SELECT USING ((public.get_my_role() = 'coordenador'::text));
-
-
---
--- Name: vana_sentinela_scores vana_sentinela_scores_select_own; Type: POLICY; Schema: public; Owner: -
---
-
-CREATE POLICY vana_sentinela_scores_select_own ON public.vana_sentinela_scores FOR SELECT USING ((auth.uid() = user_id));
-
-
---
 -- Name: vanacamp_events; Type: ROW SECURITY; Schema: public; Owner: -
 --
 
@@ -11430,15 +11174,6 @@ GRANT ALL ON FUNCTION public.award_vana_codigo_rewards(p_user_id uuid, p_mode te
 
 
 --
--- Name: FUNCTION award_vana_sentinela_rewards(p_score_id uuid); Type: ACL; Schema: public; Owner: -
---
-
-REVOKE ALL ON FUNCTION public.award_vana_sentinela_rewards(p_score_id uuid) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.award_vana_sentinela_rewards(p_score_id uuid) TO authenticated;
-GRANT ALL ON FUNCTION public.award_vana_sentinela_rewards(p_score_id uuid) TO service_role;
-
-
---
 -- Name: FUNCTION award_vanatrilha_daily_rewards(p_run_id uuid); Type: ACL; Schema: public; Owner: -
 --
 
@@ -11714,16 +11449,6 @@ GRANT ALL ON FUNCTION public.get_store_product_costs() TO service_role;
 
 
 --
--- Name: FUNCTION get_vana_sentinela_ranking(p_pack text, p_period text, p_limit integer, p_guest_id uuid); Type: ACL; Schema: public; Owner: -
---
-
-REVOKE ALL ON FUNCTION public.get_vana_sentinela_ranking(p_pack text, p_period text, p_limit integer, p_guest_id uuid) FROM PUBLIC;
-GRANT ALL ON FUNCTION public.get_vana_sentinela_ranking(p_pack text, p_period text, p_limit integer, p_guest_id uuid) TO anon;
-GRANT ALL ON FUNCTION public.get_vana_sentinela_ranking(p_pack text, p_period text, p_limit integer, p_guest_id uuid) TO authenticated;
-GRANT ALL ON FUNCTION public.get_vana_sentinela_ranking(p_pack text, p_period text, p_limit integer, p_guest_id uuid) TO service_role;
-
-
---
 -- Name: FUNCTION get_vanaespada_host_answers(p_session_id uuid); Type: ACL; Schema: public; Owner: -
 --
 
@@ -11856,15 +11581,6 @@ GRANT ALL ON FUNCTION public.log_points_log_change() TO service_role;
 GRANT ALL ON FUNCTION public.log_singleplayer_play() TO anon;
 GRANT ALL ON FUNCTION public.log_singleplayer_play() TO authenticated;
 GRANT ALL ON FUNCTION public.log_singleplayer_play() TO service_role;
-
-
---
--- Name: FUNCTION log_vana_sentinela_play(); Type: ACL; Schema: public; Owner: -
---
-
-GRANT ALL ON FUNCTION public.log_vana_sentinela_play() TO anon;
-GRANT ALL ON FUNCTION public.log_vana_sentinela_play() TO authenticated;
-GRANT ALL ON FUNCTION public.log_vana_sentinela_play() TO service_role;
 
 
 --
@@ -13032,15 +12748,6 @@ GRANT ALL ON TABLE public.vana_quest_sessions TO service_role;
 GRANT ALL ON TABLE public.vana_quests TO anon;
 GRANT ALL ON TABLE public.vana_quests TO authenticated;
 GRANT ALL ON TABLE public.vana_quests TO service_role;
-
-
---
--- Name: TABLE vana_sentinela_scores; Type: ACL; Schema: public; Owner: -
---
-
-GRANT ALL ON TABLE public.vana_sentinela_scores TO anon;
-GRANT ALL ON TABLE public.vana_sentinela_scores TO authenticated;
-GRANT ALL ON TABLE public.vana_sentinela_scores TO service_role;
 
 
 --
@@ -15573,7 +15280,6 @@ LANGUAGE sql IMMUTABLE AS $$
     WHEN 'vantur' THEN 'VANTUR'
     WHEN 'vana-codigo' THEN 'VanaCódigo'
     WHEN 'vana-trilha' THEN 'VanaTrilha'
-    WHEN 'vana-sentinela' THEN 'VanaSentinela'
     WHEN 'vana-arca' THEN 'VanaArca'
     WHEN 'vana-quest' THEN 'VanaQuest'
     WHEN 'vana-espada' THEN 'VanaEspada'
@@ -15594,12 +15300,12 @@ $$;
 --
 -- Partidas:
 --   • a solo (game_plays: uma linha por jogo, membro, modo e dia de Lisboa):
---     1 partida por linha; VanaArca e VanaSentinela contam as partidas/rondas do dia
+--     1 partida por linha; VanaArca conta as partidas do dia
 --     (attempts). game_plays só existe desde 1/10/2026 (VANTUR e VanaCódigo não
 --     guardavam histórico antes disso).
 --   • ao vivo: 1 partida por sessão terminada em que o membro jogou (sem sessões de teste).
--- Sequência dos diários: dias seguidos com pelo menos um de VANTUR, VanaCódigo,
--- VanaTrilha ou VanaSentinela.
+-- Sequência dos diários: dias seguidos com pelo menos um de VANTUR, VanaCódigo
+-- ou VanaTrilha.
 
 CREATE OR REPLACE FUNCTION public.ranking_season_highlights(p_start timestamptz, p_end timestamptz)
 RETURNS jsonb
@@ -15659,7 +15365,7 @@ BEGIN
       INTO v_plays
       FROM (
         SELECT gp.user_id, gp.game_id,
-               SUM(CASE WHEN gp.game_id IN ('vana-arca', 'vana-sentinela')
+               SUM(CASE WHEN gp.game_id IN ('vana-arca')
                         THEN GREATEST(COALESCE(gp.attempts, 1), 0) ELSE 1 END)::int AS n
           FROM public.game_plays gp
          WHERE gp.play_date >= v_start_date AND gp.play_date < v_end_date
@@ -15770,7 +15476,7 @@ BEGIN
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
            'game_id', tot.g,
            'label', public.ranking_game_label(tot.g),
-           'kind', CASE WHEN tot.g IN ('vantur','vana-codigo','vana-trilha','vana-sentinela','vana-arca') THEN 'solo' ELSE 'live' END,
+           'kind', CASE WHEN tot.g IN ('vantur','vana-codigo','vana-trilha','vana-arca') THEN 'solo' ELSE 'live' END,
            'plays', tot.total,
            'players', tot.players,
            'top', public.ranking_person_json(best.u) || jsonb_build_object('count', best.n)
@@ -15803,7 +15509,7 @@ BEGIN
       SELECT DISTINCT gp.user_id AS u, gp.play_date AS d
         FROM public.game_plays gp
         JOIN public.profiles p ON p.id = gp.user_id
-       WHERE gp.game_id IN ('vantur', 'vana-codigo', 'vana-trilha', 'vana-sentinela')
+       WHERE gp.game_id IN ('vantur', 'vana-codigo', 'vana-trilha')
          AND gp.play_date >= v_start_date AND gp.play_date < v_end_date
          AND p.role IN ('desbravador', 'dirigente') AND NOT public.is_hidden_from_ranking(p.full_name)
     ),
@@ -16561,7 +16267,7 @@ BEGIN
       INTO v_plays
       FROM (
         SELECT gp.user_id, gp.game_id,
-               SUM(CASE WHEN gp.game_id IN ('vana-arca', 'vana-sentinela')
+               SUM(CASE WHEN gp.game_id IN ('vana-arca')
                         THEN GREATEST(COALESCE(gp.attempts, 1), 0) ELSE 1 END)::int AS n
           FROM public.game_plays gp
          WHERE gp.play_date >= v_start_date AND gp.play_date < v_end_date
@@ -16672,7 +16378,7 @@ BEGIN
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
            'game_id', tot.g,
            'label', public.ranking_game_label(tot.g),
-           'kind', CASE WHEN tot.g IN ('vantur','vana-codigo','vana-trilha','vana-sentinela','vana-arca') THEN 'solo' ELSE 'live' END,
+           'kind', CASE WHEN tot.g IN ('vantur','vana-codigo','vana-trilha','vana-arca') THEN 'solo' ELSE 'live' END,
            'plays', tot.total,
            'players', tot.players,
            'top', public.ranking_person_json(best.u) || jsonb_build_object('count', best.n)
@@ -16706,7 +16412,7 @@ BEGIN
       SELECT DISTINCT gp.user_id AS u, gp.play_date AS d
         FROM public.game_plays gp
         JOIN public.profiles p ON p.id = gp.user_id
-       WHERE gp.game_id IN ('vantur', 'vana-codigo', 'vana-trilha', 'vana-sentinela')
+       WHERE gp.game_id IN ('vantur', 'vana-codigo', 'vana-trilha')
          AND gp.play_date >= v_start_date AND gp.play_date < v_end_date
          AND p.role IN ('desbravador', 'dirigente') AND NOT public.is_hidden_from_ranking(p.full_name)
     ),

@@ -1,6 +1,6 @@
 -- ============================================
 -- CONTAS POR CONFIRMAR
--- Desbravadores Abrantes
+-- Desbravadores Angra do Heroísmo
 -- ============================================
 -- Quem se regista no site recebe um link de confirmação por email. Até agora o
 -- trigger handle_new_user criava logo o perfil, por isso as contas que nunca

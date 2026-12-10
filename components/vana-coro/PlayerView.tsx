@@ -56,7 +56,7 @@ export function PlayerView({ session: initial, initialPlayers, myPlayerId, recip
         <div className="mt-24 text-center">
           <p className="text-xl font-bold">Ainda não estás neste jogo.</p>
           <Link
-            href={`/jogos/vana-coro?code=${session.code}`}
+            href={`/jogos/vana-voice?code=${session.code}`}
             className="mt-4 inline-block rounded-2xl bg-amber-400 px-5 py-3 font-bold text-purple-950"
           >
             Entrar com o código {session.code}

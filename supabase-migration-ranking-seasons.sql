@@ -409,7 +409,6 @@ LANGUAGE sql IMMUTABLE AS $$
     WHEN 'vantur' THEN 'VANTUR'
     WHEN 'vana-codigo' THEN 'VanaCódigo'
     WHEN 'vana-trilha' THEN 'VanaTrilha'
-    WHEN 'vana-sentinela' THEN 'VanaSentinela'
     WHEN 'vana-arca' THEN 'VanaArca'
     WHEN 'vana-quest' THEN 'VanaQuest'
     WHEN 'vana-espada' THEN 'VanaEspada'
@@ -430,12 +429,12 @@ $$;
 --
 -- Partidas:
 --   • a solo (game_plays: uma linha por jogo, membro, modo e dia de Lisboa):
---     1 partida por linha; VanaArca e VanaSentinela contam as partidas/rondas do dia
+--     1 partida por linha; VanaArca conta as partidas do dia
 --     (attempts). game_plays só existe desde 1/10/2026 (VANTUR e VanaCódigo não
 --     guardavam histórico antes disso).
 --   • ao vivo: 1 partida por sessão terminada em que o membro jogou (sem sessões de teste).
--- Sequência dos diários: dias seguidos com pelo menos um de VANTUR, VanaCódigo,
--- VanaTrilha ou VanaSentinela.
+-- Sequência dos diários: dias seguidos com pelo menos um de VANTUR, VanaCódigo
+-- ou VanaTrilha.
 
 CREATE OR REPLACE FUNCTION public.ranking_season_highlights(p_start timestamptz, p_end timestamptz)
 RETURNS jsonb
@@ -495,7 +494,7 @@ BEGIN
       INTO v_plays
       FROM (
         SELECT gp.user_id, gp.game_id,
-               SUM(CASE WHEN gp.game_id IN ('vana-arca', 'vana-sentinela')
+               SUM(CASE WHEN gp.game_id IN ('vana-arca')
                         THEN GREATEST(COALESCE(gp.attempts, 1), 0) ELSE 1 END)::int AS n
           FROM public.game_plays gp
          WHERE gp.play_date >= v_start_date AND gp.play_date < v_end_date
@@ -606,7 +605,7 @@ BEGIN
   SELECT COALESCE(jsonb_agg(jsonb_build_object(
            'game_id', tot.g,
            'label', public.ranking_game_label(tot.g),
-           'kind', CASE WHEN tot.g IN ('vantur','vana-codigo','vana-trilha','vana-sentinela','vana-arca') THEN 'solo' ELSE 'live' END,
+           'kind', CASE WHEN tot.g IN ('vantur','vana-codigo','vana-trilha','vana-arca') THEN 'solo' ELSE 'live' END,
            'plays', tot.total,
            'players', tot.players,
            'top', public.ranking_person_json(best.u) || jsonb_build_object('count', best.n)
@@ -639,7 +638,7 @@ BEGIN
       SELECT DISTINCT gp.user_id AS u, gp.play_date AS d
         FROM public.game_plays gp
         JOIN public.profiles p ON p.id = gp.user_id
-       WHERE gp.game_id IN ('vantur', 'vana-codigo', 'vana-trilha', 'vana-sentinela')
+       WHERE gp.game_id IN ('vantur', 'vana-codigo', 'vana-trilha')
          AND gp.play_date >= v_start_date AND gp.play_date < v_end_date
          AND p.role IN ('desbravador', 'dirigente') AND NOT public.is_hidden_from_ranking(p.full_name)
     ),

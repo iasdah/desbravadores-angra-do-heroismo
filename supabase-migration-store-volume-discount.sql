@@ -1,6 +1,6 @@
 -- ============================================
 -- LOJA — DESCONTO POR QUANTIDADE + CUSTO DOS ARTIGOS
--- Desbravadores Abrantes
+-- Desbravadores Angra do Heroísmo
 -- ============================================
 -- Correr DEPOIS de supabase-migration-store-self-cancel.sql.
 --

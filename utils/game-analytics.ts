@@ -4,22 +4,18 @@
 
 import { lisbonDateString } from '@/utils/vana-codigo/day'
 
-export const SINGLEPLAYER_GAMES = ['vantur', 'vana-trilha', 'vana-codigo', 'vana-sentinela', 'vana-arca'] as const
+export const SINGLEPLAYER_GAMES = ['vantur', 'vana-trilha', 'vana-codigo', 'vana-arca'] as const
 export type SingleplayerGameId = (typeof SINGLEPLAYER_GAMES)[number]
 
 export const MODE_LABELS: Record<SingleplayerGameId, Record<string, string>> = {
   vantur: { solo: 'Solo', mix: 'Mix', plex: 'Plex' },
   'vana-codigo': { recruta: 'Recruta', explorador: 'Explorador', mestre: 'Mestre' },
   'vana-trilha': { diario: 'Desafio diário' },
-  // No VanaSentinela o "modo" é o pack (cidade da pregação).
-  'vana-sentinela': { abrantes: 'Abrantes', entroncamento: 'Entroncamento', ourem: 'Ourém', tomar: 'Tomar' },
   'vana-arca': { partida: 'Partidas' },
 }
 
 /**
  * O que "ganhar" e "tentativas" querem dizer em cada jogo.
- *  • VanaSentinela: não há derrota nem desistência (só se grava a ronda acabada);
- *    "ganhou" = 11 ou mais certas em 15 e `attempts` = rondas jogadas nesse dia.
  *  • VanaArca: não há "ganhar" (outcome 'score'): conta quem jogou e a média de
  *    pontos; `attempts` = partidas acabadas nesse dia e `points_total` = a soma.
  */
@@ -43,7 +39,6 @@ export const GAME_METRICS: Record<SingleplayerGameId, GameMetrics> = {
   vantur: { winLabel: 'vitórias', outcomeLabels: ['ganhou', 'perdeu'], attemptsOver: 'won', attemptsLabel: 'tent./vitória', canAbandon: true, onlyPlayedModes: false },
   'vana-trilha': { winLabel: 'vitórias', outcomeLabels: ['ganhou', 'perdeu'], attemptsOver: 'won', attemptsLabel: 'resp./vitória', canAbandon: true, onlyPlayedModes: false },
   'vana-codigo': { winLabel: 'vitórias', outcomeLabels: ['ganhou', 'perdeu'], attemptsOver: 'won', attemptsLabel: 'tent./vitória', canAbandon: true, onlyPlayedModes: false },
-  'vana-sentinela': { winLabel: '≥ 11 certas', outcomeLabels: ['≥ 11 certas', 'menos'], attemptsOver: 'all', attemptsLabel: 'rondas/dia', canAbandon: false, onlyPlayedModes: true },
   'vana-arca': { winLabel: 'média de pontos', outcomeLabels: ['jogou', ''], attemptsOver: 'all', attemptsLabel: 'partidas/dia', canAbandon: false, onlyPlayedModes: false, outcome: 'score' },
 }
 
@@ -127,7 +122,7 @@ export type GameStats = {
   /** Jogadores distintos por dia (alinhado com `days`). */
   daily: number[]
   modes: ModeStats[]
-  /** Soma das tentativas (no VanaSentinela: rondas jogadas; no VanaArca: partidas). */
+  /** Soma das tentativas (no VanaArca: partidas). */
   attemptsTotal: number
   /** Pontos por partida no período (só nos jogos com outcome 'score'). */
   avgPoints: number | null

@@ -1,7 +1,7 @@
 # VanaArca — Carrega a Arca
 
 **Especificação de construção para o Claude Code.**
-Jogo singleplayer do Centro de Jogos dos Desbravadores de Abrantes, **para jogar
+Jogo singleplayer do Centro de Jogos dos Desbravadores de Angra do Heroísmo, **para jogar
 várias vezes por dia** (não é um desafio diário), com pontos limitados por dia,
 ranking semanal individual e uma Disputa de Famílias.
 

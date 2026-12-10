@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic'
 export default async function VanaCoroAdminPage() {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect('/login?next=/admin/vana-coro')
+  if (!user) redirect('/login?next=/admin/vana-voice')
 
   const { data: profile } = await supabase.from('profiles').select('*').eq('id', user.id).maybeSingle()
   if (effectiveRole(profile) !== 'coordenador') redirect('/admin?tab=games')
@@ -33,7 +33,7 @@ export default async function VanaCoroAdminPage() {
             <ChevronLeft className="h-5 w-5" />
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-gray-900">VanaCoro — Admin</h1>
+            <h1 className="text-2xl font-bold text-gray-900">VanaVoice — Admin</h1>
             <p className="text-sm text-slate-500">
               Os membros veem só a <strong>Pergunta da Semana</strong>: nada lhes diz que as respostas são para um jogo.
             </p>

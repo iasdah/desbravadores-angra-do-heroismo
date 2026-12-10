@@ -32,7 +32,7 @@ export default async function ShortJoinPage({
   const candidates = [
     { href: '/jogos/vana-sketch', at: sketch?.created_at },
     { href: '/jogos/vana-words', at: words?.created_at },
-    { href: '/jogos/vana-coro', at: coro?.created_at },
+    { href: '/jogos/vana-voice', at: coro?.created_at },
   ].filter((c): c is { href: string; at: string } => !!c.at)
   const best = candidates.sort((a, b) => b.at.localeCompare(a.at))[0]
 

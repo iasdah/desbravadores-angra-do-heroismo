@@ -7,15 +7,14 @@
 --   • points_total = soma das pontuações dessas partidas (coluna nova, só o VanaArca a usa);
 --   • is_won fica sempre false.
 --
--- Requer: supabase-setup-game-analytics.sql (e a migração do VanaSentinela, se a
---         correste: a restrição abaixo já inclui os dois) e supabase-setup-vana-arca.sql.
+-- Requer: supabase-setup-game-analytics.sql e supabase-setup-vana-arca.sql.
 -- Corre no SQL Editor do Supabase. É idempotente.
 -- ============================================
 
 -- 1. Aceitar o novo jogo e guardar a soma dos pontos
 ALTER TABLE public.game_plays DROP CONSTRAINT IF EXISTS game_plays_game_id_check;
 ALTER TABLE public.game_plays ADD CONSTRAINT game_plays_game_id_check
-  CHECK (game_id IN ('vantur', 'vana-codigo', 'vana-trilha', 'vana-sentinela', 'vana-arca'));
+  CHECK (game_id IN ('vantur', 'vana-codigo', 'vana-trilha', 'vana-arca'));
 
 ALTER TABLE public.game_plays ADD COLUMN IF NOT EXISTS points_total integer;
 

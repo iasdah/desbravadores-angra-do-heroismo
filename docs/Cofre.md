@@ -326,7 +326,7 @@ CREATE FUNCTION public.refund_purchase(
 - **Exportar para Excel (`.xlsx`)**: é assim que os registos chegam ao tesoureiro, que não tem
   conta na plataforma. Usar `exceljs` (dependência nova) numa rota de servidor
   `app/admin/ferramentas/cofre/exportar/route.ts`, que valida o coordenador real e devolve o ficheiro
-  `Cofre-Desbravadores-Abrantes-AAAA-MM.xlsx`. Folhas:
+  `Cofre-Desbravadores-Angra-AAAA-MM.xlsx`. Folhas:
   1. **Resumo**: período, totais por tipo, em mão por pessoa, em trânsito, data e quem exportou.
   2. **Loja**: a tabela por produto descrita acima, com linha de totais.
   3. **Movimentos**: uma linha por movimento (data, tipo, valor com sinal, método, detentor,
@@ -372,7 +372,7 @@ comprador pagar diretamente à igreja.
 - O coordenador marca "Pago (MB Way)" quando o tesoureiro confirma que o pagamento entrou.
 
 ### Fase 4 (opcional): pausa ao sábado
-- A loja não aceita encomendas do pôr do sol de sexta ao pôr do sol de sábado (Abrantes). Mostra
+- A loja não aceita encomendas do pôr do sol de sexta ao pôr do sol de sábado (Angra do Heroísmo). Mostra
   "A loja reabre ao fim do sábado". A hora do pôr do sol é calculada no servidor, sem dependências
   externas.
 

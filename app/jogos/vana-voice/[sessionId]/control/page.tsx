@@ -13,12 +13,12 @@ export default async function VanaCoroControlPage({ params }: { params: Promise<
   if (!/^[0-9a-f-]{36}$/i.test(sessionId)) notFound()
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect(`/login?next=/jogos/vana-coro/${sessionId}/control`)
+  if (!user) redirect(`/login?next=/jogos/vana-voice/${sessionId}/control`)
 
   const service = createServiceClient()
   const { data: session } = await service.from('vanacoro_sessions').select('*').eq('id', sessionId).maybeSingle()
   if (!session) notFound()
-  if (session.host_id !== user.id) redirect(`/jogos/vana-coro/${sessionId}`)
+  if (session.host_id !== user.id) redirect(`/jogos/vana-voice/${sessionId}`)
 
   const [{ data: players }, readyQuestions] = await Promise.all([
     service.from('vanacoro_players').select('*').eq('session_id', sessionId).order('joined_at'),

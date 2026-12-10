@@ -25,7 +25,7 @@ const PROMPT_MIN = 5
 const PROMPT_MAX = 140
 
 function done() {
-  revalidatePath('/admin/vana-coro')
+  revalidatePath('/admin/vana-voice')
 }
 
 function cleanPrompt(prompt: string): string {

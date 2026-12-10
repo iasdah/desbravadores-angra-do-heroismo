@@ -1,6 +1,6 @@
 -- ============================================
 -- COFRE — registo do dinheiro do clube
--- Desbravadores Abrantes
+-- Desbravadores Angra do Heroísmo
 -- ============================================
 -- Correr DEPOIS de supabase-migration-store-security-fix.sql (ou do
 -- supabase-schema-completo.sql). Idempotente: corre-se inteira no SQL Editor,

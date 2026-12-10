@@ -382,7 +382,7 @@ function QuestionRow({
         <div className="mt-3 flex flex-wrap gap-2">
           {q.answers > 0 && (
             <Link
-              href={`/admin/vana-coro/perguntas/${q.id}`}
+              href={`/admin/vana-voice/perguntas/${q.id}`}
               className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors ${
                 q.status === 'review' ? 'bg-amber-500 text-white hover:bg-amber-600' : 'border text-slate-600 hover:bg-slate-50'
               }`}

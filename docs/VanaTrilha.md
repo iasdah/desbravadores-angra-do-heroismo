@@ -1,7 +1,7 @@
 # VanaTrilha — A Rota da Promessa
 
 **Especificação de construção para o Claude Code.**
-Jogo #5 do Centro de Jogos dos Desbravadores de Abrantes.
+Jogo #5 do Centro de Jogos dos Desbravadores de Angra do Heroísmo.
 
 > **Como usar este documento:** lê-o de ponta a ponta antes de escrever código. As
 > secções 1 a 7 são a *bíblia do jogo* (regras + arquitetura). A secção 8 é a ordem
@@ -755,7 +755,7 @@ Botão grande **"Jogar agora"** → `/jogos/vana-trilha`. Por baixo, em texto pe
 
 ```ts
 export const metadata: Metadata = {
-  title: 'Como jogar o VanaTrilha — Desbravadores de Abrantes',
+  title: 'Como jogar o VanaTrilha — Desbravadores de Angra do Heroísmo',
   description: 'Responde a perguntas da Bíblia e leva o teu peão do Egito até à Terra Prometida. Uma etapa nova todos os dias.',
   openGraph: {
     title: 'VanaTrilha — A Rota da Promessa',
@@ -801,7 +801,7 @@ Open Graph da página Como Jogar).
 - Topo: `NOVO JOGO NO SITE` (pequeno, maiúsculas, espaçado).
 - Centro: **`VanaTrilha`** (muito grande) e por baixo `A Rota da Promessa`.
 - Abaixo do caminho: `Um desafio bíblico novo todos os dias.`
-- Rodapé: `Como se joga: desbravadoresabrantes.pt/jogos/vana-trilha/como-jogar`
+- Rodapé: `Como se joga: desbravadores-angra.vercel.app/jogos/vana-trilha/como-jogar`
   *(confirmar o domínio real antes de gerar)* + logótipo do clube.
 
 **Cores**

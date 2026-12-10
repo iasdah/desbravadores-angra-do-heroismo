@@ -1,6 +1,6 @@
 -- ============================================
 -- LOJA — CORREÇÕES DE SEGURANÇA
--- Desbravadores Abrantes
+-- Desbravadores Angra do Heroísmo
 -- ============================================
 -- Correr DEPOIS de supabase-migration-store-volume-discount.sql (ou do
 -- supabase-schema-completo.sql). Idempotente: corre-se inteira no SQL Editor,

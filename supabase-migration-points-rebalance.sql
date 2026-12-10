@@ -6,10 +6,9 @@
 --   1. Jogos diários a pagar 5 vezes mais (XP e Gold):
 --        • VANTUR         solo 1 → 5 · mix 2 → 10 · plex 4 → 20
 --        • VanaCódigo     recruta 1 → 5 · explorador 2 → 10 · mestre 4 → 20
---        • VanaSentinela  1 / 2 / 3 → 5 / 10 / 15 (mesmos limiares: 11 e 14 certas)
 --        • VanaTrilha     etapa 2 → 10 · Jornada Perfeita +1 → +5
 --                         (o Milagre, 2 → 10 Gold, é gravado pelo servidor em bonus_gold)
---      Continua a pagar uma vez por modo (ou pack) por dia e o multiplicador das
+--      Continua a pagar uma vez por modo por dia e o multiplicador das
 --      campanhas aplica-se por cima, como antes. As descrições no points_log NÃO
 --      mudam: a Auditoria e a analítica dependem delas.
 --
@@ -22,7 +21,6 @@
 -- DISTINCT FROM ...), para uma chamada sem sessão nunca passar.
 --
 -- Requer: supabase-migration-game-points-multiplier.sql,
---         supabase-setup-vana-sentinela.sql (ou a migração dos convidados/prémios),
 --         supabase-migration-ranking-hide-tests.sql (is_hidden_from_ranking) e
 --         supabase-migration-store-v2-euros.sql (store_settings).
 -- Corre o ficheiro inteiro no SQL Editor do Supabase. É idempotente.
@@ -288,84 +286,7 @@ REVOKE ALL ON FUNCTION public.award_vantur_rewards(uuid, text) FROM anon;
 GRANT EXECUTE ON FUNCTION public.award_vantur_rewards(uuid, text) TO authenticated;
 
 
--- 4. VANASENTINELA -----------------------------------------------------------
--- Tem de bater certo com recompensaPorAcertos em utils/vana-sentinela/game.ts.
-
-CREATE OR REPLACE FUNCTION public.award_vana_sentinela_rewards(p_score_id uuid)
-RETURNS jsonb
-LANGUAGE plpgsql SECURITY DEFINER
-SET search_path = public
-AS $$
-DECLARE
-  v_score public.vana_sentinela_scores%ROWTYPE;
-  v_day_start timestamptz := ((now() AT TIME ZONE 'Europe/Lisbon')::date)::timestamp AT TIME ZONE 'Europe/Lisbon';
-  v_city text;
-  v_desc_base text;
-  v_desc text;
-  v_amount integer;
-  v_multiplier numeric := 1;
-BEGIN
-  SELECT * INTO v_score FROM public.vana_sentinela_scores WHERE id = p_score_id;
-  IF NOT FOUND OR auth.uid() IS NULL OR v_score.user_id IS DISTINCT FROM auth.uid() THEN
-    RAISE EXCEPTION 'Não autorizado.';
-  END IF;
-
-  -- Só rondas de hoje
-  IF v_score.created_at < v_day_start THEN
-    RETURN jsonb_build_object('awarded', false, 'message', null);
-  END IF;
-
-  v_city := CASE v_score.pack
-    WHEN 'abrantes' THEN 'Abrantes'
-    WHEN 'entroncamento' THEN 'Entroncamento'
-    WHEN 'ourem' THEN 'Ourém'
-    WHEN 'tomar' THEN 'Tomar'
-    ELSE initcap(v_score.pack)
-  END;
-  v_desc_base := 'VanaSentinela — ' || v_city;
-
-  -- Um prémio por pack por dia (o sufixo das certas/multiplicador não conta)
-  IF EXISTS (
-    SELECT 1 FROM public.points_log
-    WHERE target_user_id = v_score.user_id
-      AND description LIKE v_desc_base || '%'
-      AND created_at >= v_day_start
-  ) THEN
-    RETURN jsonb_build_object(
-      'awarded', false,
-      'message', 'Já recebeste o prémio de hoje neste pack. Volta amanhã!'
-    );
-  END IF;
-
-  v_amount := CASE WHEN v_score.correct >= 14 THEN 15 WHEN v_score.correct >= 11 THEN 10 ELSE 5 END;
-  v_desc := v_desc_base || ' (' || v_score.correct || '/' || v_score.total || ' certas)';
-
-  v_multiplier := public.game_points_multiplier('vana-sentinela');
-  IF v_multiplier > 1 THEN
-    v_amount := public.apply_points_multiplier(v_amount, v_multiplier);
-    v_desc := v_desc || ' (pontos ' || public.points_multiplier_label(v_multiplier) || ')';
-  END IF;
-
-  INSERT INTO public.points_log (target_user_id, awarded_by_user_id, amount_xp, amount_gold, description)
-  VALUES (v_score.user_id, v_score.user_id, v_amount, v_amount, v_desc);
-
-  RETURN jsonb_build_object(
-    'awarded', true,
-    'xp', v_amount,
-    'gold', v_amount,
-    'multiplier', v_multiplier,
-    'message', 'Ganhaste ' || v_amount || ' XP e ' || v_amount || ' Gold 🪙'
-      || CASE WHEN v_multiplier > 1 THEN ' (' || public.points_multiplier_label(v_multiplier) || '!)' ELSE '' END
-  );
-END;
-$$;
-
-REVOKE ALL ON FUNCTION public.award_vana_sentinela_rewards(uuid) FROM PUBLIC;
-REVOKE ALL ON FUNCTION public.award_vana_sentinela_rewards(uuid) FROM anon;
-GRANT EXECUTE ON FUNCTION public.award_vana_sentinela_rewards(uuid) TO authenticated;
-
-
--- 5. TAXA DO GOLD DA LOJA ----------------------------------------------------
+-- 4. TAXA DO GOLD DA LOJA ----------------------------------------------------
 -- gold_per_euro = base * clamp(gold_total / gold_referência, min, max)
 -- Muda só o gold_total. A função é chamada em cada visita à loja e em cada compra,
 -- por isso o índice abaixo evita percorrer o points_log inteiro por perfil.
@@ -426,7 +347,7 @@ $$;
 GRANT EXECUTE ON FUNCTION public.get_gold_rate_info() TO anon, authenticated;
 
 
--- 6. CONFIRMAÇÃO -------------------------------------------------------------
+-- 5. CONFIRMAÇÃO -------------------------------------------------------------
 -- A taxa com o critério novo, ao lado do total antigo (todos os perfis). Se a taxa
 -- tiver mudado mais do que queres, ajusta store_settings.reference_total_gold em
 -- Gestão → Loja → Economia do Gold.

@@ -1,6 +1,6 @@
 -- ============================================
 -- LOJA — CANCELAR A PRÓPRIA ENCOMENDA + APAGAR REGISTOS
--- Desbravadores Abrantes
+-- Desbravadores Angra do Heroísmo
 -- ============================================
 -- Correr DEPOIS de supabase-migration-store-quantity.sql.
 --

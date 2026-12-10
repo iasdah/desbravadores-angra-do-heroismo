@@ -88,7 +88,7 @@ export function VanaCoroHome({ canHost, isCoordinator, isMember, initialCode, in
       } catch {
         /* modo privado: os membros não precisam; os convidados perdem-se se recarregarem */
       }
-      router.push(`/jogos/vana-coro/${r.sessionId}`)
+      router.push(`/jogos/vana-voice/${r.sessionId}`)
     })
   }
 
@@ -96,7 +96,7 @@ export function VanaCoroHome({ canHost, isCoordinator, isMember, initialCode, in
     startTransition(async () => {
       const r = await createCoroSession(isTest)
       if (r.error || !r.id) toast.error(r.error ?? 'Não foi possível criar.')
-      else router.push(`/jogos/vana-coro/${r.id}/control`)
+      else router.push(`/jogos/vana-voice/${r.id}/control`)
     })
   }
 
@@ -105,7 +105,7 @@ export function VanaCoroHome({ canHost, isCoordinator, isMember, initialCode, in
       <main className="mx-auto max-w-md space-y-6 px-4 py-10">
         <div className="text-center">
           <img src="/images/VanaVoice.jpeg" alt="" className="mx-auto h-24 w-24 rounded-3xl shadow-2xl" />
-          <h1 className="mt-3 text-4xl font-black tracking-tight">VanaCoro</h1>
+          <h1 className="mt-3 text-4xl font-black tracking-tight">VanaVoice</h1>
           <p className="font-semibold text-amber-300">O que é que o JA disse?</p>
         </div>
 
@@ -222,7 +222,7 @@ export function VanaCoroHome({ canHost, isCoordinator, isMember, initialCode, in
                 {mySessions.filter((s) => s.status !== 'finished').map((s) => (
                   <li key={s.id}>
                     <Link
-                      href={`/jogos/vana-coro/${s.id}/control`}
+                      href={`/jogos/vana-voice/${s.id}/control`}
                       className="flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-sm hover:bg-white/10"
                     >
                       <Play className="h-4 w-4 text-fuchsia-300" />
@@ -237,7 +237,7 @@ export function VanaCoroHome({ canHost, isCoordinator, isMember, initialCode, in
             )}
             <PastGames sessions={mySessions.filter((s) => s.status === 'finished')} />
             {isCoordinator && (
-              <Link href="/admin/vana-coro" className="flex items-center gap-1.5 text-sm text-white/60 hover:text-white">
+              <Link href="/admin/vana-voice" className="flex items-center gap-1.5 text-sm text-white/60 hover:text-white">
                 <MessageCircleQuestion className="h-4 w-4" /> Gerir as perguntas
               </Link>
             )}
@@ -376,7 +376,7 @@ function PastGames({ sessions }: { sessions: HostSession[] }) {
           const winner = s.team_a_score === s.team_b_score ? null : s.team_a_score > s.team_b_score ? 'a' : 'b'
           return (
             <li key={s.id} className="flex items-center gap-2 rounded-xl bg-white/5 px-3 py-2 text-sm">
-              <Link href={`/jogos/vana-coro/${s.id}/control`} className="min-w-0 flex-1 hover:text-white">
+              <Link href={`/jogos/vana-voice/${s.id}/control`} className="min-w-0 flex-1 hover:text-white">
                 <span className="flex items-center gap-1.5 text-xs text-white/50">
                   {new Date(s.ended_at ?? s.created_at).toLocaleDateString('pt-PT', { day: 'numeric', month: 'short', year: 'numeric' })}
                   {s.is_test_session && <span className="text-purple-300">· teste</span>}

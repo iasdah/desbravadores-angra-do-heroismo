@@ -1,6 +1,6 @@
 -- ============================================
 -- LOJA — VÁRIAS UNIDADES NA MESMA ENCOMENDA
--- Desbravadores Abrantes
+-- Desbravadores Angra do Heroísmo
 -- ============================================
 -- Correr DEPOIS de supabase-migration-store-preorders.sql.
 --

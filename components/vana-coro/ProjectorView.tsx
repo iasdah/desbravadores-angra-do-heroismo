@@ -70,7 +70,7 @@ export function ProjectorView({ session: initial, initialPlayers }: Props) {
             {round?.multiplier === 2 && (
               <span className="animate-pulse rounded-full bg-amber-400 px-5 py-1.5 text-2xl font-black text-purple-950">×2 PONTOS A DOBRAR</span>
             )}
-            <span className="font-black tracking-tight text-white/60">VanaCoro</span>
+            <span className="font-black tracking-tight text-white/60">VanaVoice</span>
           </header>
 
           {session.phase === 'intro' && session.current_round === 1 && (
@@ -121,7 +121,7 @@ function Lobby({ session, players, joinUrl }: { session: VanaCoroSession; player
     <main className="mx-auto flex min-h-screen max-w-6xl flex-col items-center justify-center gap-8 px-6 py-10">
       <div className="text-center">
         <img src="/images/VanaVoice.jpeg" alt="" className="mx-auto h-28 w-28 rounded-3xl shadow-2xl lg:h-36 lg:w-36" />
-        <h1 className="mt-4 text-6xl font-black tracking-tight lg:text-7xl">VanaCoro</h1>
+        <h1 className="mt-4 text-6xl font-black tracking-tight lg:text-7xl">VanaVoice</h1>
         <p className="mt-1 text-2xl font-semibold text-amber-300">O que é que o JA disse?</p>
       </div>
       <div className="flex flex-wrap items-center justify-center gap-8">

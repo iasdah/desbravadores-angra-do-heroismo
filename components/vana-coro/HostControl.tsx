@@ -101,14 +101,14 @@ export function HostControl({ session: initial, initialPlayers, readyQuestions }
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <header className="sticky top-0 z-20 flex flex-wrap items-center gap-3 border-b border-white/10 bg-slate-950/95 px-4 py-3 backdrop-blur">
-        <Link href="/jogos/vana-coro" className="font-black tracking-tight text-fuchsia-300">
-          VanaCoro
+        <Link href="/jogos/vana-voice" className="font-black tracking-tight text-fuchsia-300">
+          VanaVoice
         </Link>
         <span className="rounded-lg bg-white/10 px-2 py-1 font-mono text-sm font-bold tracking-widest">{session.code}</span>
         {session.is_test_session && <span className="rounded-full bg-purple-600 px-2 py-0.5 text-[10px] font-bold uppercase">Teste</span>}
         <div className="ml-auto flex gap-2">
           <Link
-            href={`/jogos/vana-coro/${session.id}/present`}
+            href={`/jogos/vana-voice/${session.id}/present`}
             target="_blank"
             className="flex items-center gap-1.5 rounded-lg border border-white/20 px-3 py-1.5 text-sm font-semibold hover:bg-white/10"
           >
@@ -258,7 +258,7 @@ function LobbyPanel({
         </div>
         {readyQuestions.length === 0 ? (
           <p className="rounded-xl bg-amber-500/10 p-3 text-sm text-amber-200">
-            Ainda não há perguntas prontas. Revê as respostas em Gestão → VanaCoro e marca-as como prontas.
+            Ainda não há perguntas prontas. Revê as respostas em Gestão → VanaVoice e marca-as como prontas.
           </p>
         ) : (
           <ul className="max-h-80 space-y-1 overflow-y-auto pr-1">
@@ -325,7 +325,7 @@ function CopyJoinLink({ code }: { code: string }) {
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(`${window.location.origin}/jogos/vana-coro?code=${code}`)
+      await navigator.clipboard.writeText(`${window.location.origin}/jogos/vana-voice?code=${code}`)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch {
@@ -669,7 +669,7 @@ function GamePanel({
         <p className="text-xs text-white/40">
           Ecrã de cada bot:{' '}
           {players.filter((p) => p.is_bot).map((b) => (
-            <Link key={b.id} href={`/jogos/vana-coro/${session.id}/as/${b.id}`} target="_blank" className="mr-2 underline hover:text-white">
+            <Link key={b.id} href={`/jogos/vana-voice/${session.id}/as/${b.id}`} target="_blank" className="mr-2 underline hover:text-white">
               {b.display_name}
             </Link>
           ))}
@@ -882,7 +882,7 @@ function FinishedPanel({ session, players, run, pending }: { session: VanaCoroSe
       </section>
 
       <div className="flex gap-3">
-        <Link href="/jogos/vana-coro" className="rounded-xl border border-white/20 px-4 py-2.5 font-semibold hover:bg-white/10">
+        <Link href="/jogos/vana-voice" className="rounded-xl border border-white/20 px-4 py-2.5 font-semibold hover:bg-white/10">
           Voltar
         </Link>
         <DeleteButton sessionId={session.id} run={run} pending={pending} />
@@ -901,7 +901,7 @@ function DeleteButton({ sessionId, run, pending }: { sessionId: string; run: Run
         if (!window.confirm('Apagar esta sessão? Os prémios já entregues ficam.')) return
         run('delete', async () => {
           const r = await deleteCoroSession(sessionId)
-          if (!r.error) router.push('/jogos/vana-coro')
+          if (!r.error) router.push('/jogos/vana-voice')
           return r
         })
       }}

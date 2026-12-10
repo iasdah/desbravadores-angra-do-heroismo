@@ -105,7 +105,7 @@ BEGIN
         ELSE 'child'
       END,
       coalesce((u.raw_app_meta_data ->> 'family_account')::boolean, false)
-        AND coalesce(u.email, '') LIKE '%@family.desbravadores-abrantes.invalid',
+        AND coalesce(u.email, '') LIKE '%@family.desbravadores-angra.invalid',
       owner_row.id
     FROM public.family_account_links l
     JOIN public.profiles p ON p.id = l.associated_user_id

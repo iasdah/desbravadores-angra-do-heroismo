@@ -171,14 +171,13 @@ Todos têm controlo do anfitrião, ecrã de projetor e ecrã de jogador; entra-s
 | **VanaCoro** | estilo Family Feud com as respostas da Pergunta da Semana (agrupadas por IA e revistas pelo anfitrião): duelo, 3 falhas, roubo, ronda ×2; as equipas podem ser as famílias sorteadas no Formador |
 
 ### A solo (desafio diário)
-Pagam uma vez por modo (ou pack) por dia, com o multiplicador ativo. XP e Gold iguais: VANTUR e VanaCódigo 5 / 10 / 20 conforme o modo; VanaSentinela 5 / 10 / 15 (com 11 e 14 certas); VanaTrilha 10 pela etapa, +5 pela Jornada Perfeita e +10 Gold do Milagre.
+Pagam uma vez por modo por dia, com o multiplicador ativo. XP e Gold iguais: VANTUR e VanaCódigo 5 / 10 / 20 conforme o modo; VanaTrilha 10 pela etapa, +5 pela Jornada Perfeita e +10 Gold do Milagre.
 
 | Jogo | Em que consiste |
 | :--- | :--- |
 | **VANTUR** | palavras bíblicas de 5 letras estilo Wordle, modos Solo / Mix (2 grelhas) / Plex (4 grelhas) |
 | **VanaCódigo** | decifrar a mensagem do dia: Morse, semáforo, César, Atbash ou A1Z26 conforme o dia da semana; modos Recruta / Explorador / Mestre |
 | **VanaTrilha: A Rota da Promessa** | tabuleiro bíblico pelo Êxodo: 7 estações, 8 casas, 3 vidas, casas especiais, insígnia "Peregrino da Promessa" |
-| **VanaSentinela** | "Verdade ou Distorção?": *swipe* de citações por pack, combo e rapidez, ranking com membros e convidados (público) |
 
 ### A solo (várias vezes por dia)
 | Jogo | Em que consiste |
@@ -368,28 +367,27 @@ Não há ferramenta de migrações: cada `supabase-*.sql` na raiz é corrido à 
 24. `supabase-setup-tools-timer-trips.sql` → `supabase-setup-tools-teams.sql` → `supabase-setup-tools-club-screen.sql` → `-leaderboard-dirigentes`
 25. `-store-preorders` → `-store-quantity` → `-store-self-cancel` → `-store-volume-discount`
 26. `supabase-setup-game-analytics.sql` → `-event-location-map`
-27. `supabase-setup-vana-sentinela.sql` → `-vana-sentinela-convidados-premios` → `-game-analytics-vana-sentinela`
-28. `-event-online` → `-event-rsvp-leader-response`
-29. `supabase/migrations/20261017_family_accounts.sql` → `20261017_family_accounts_multiple_profiles.sql`
-30. `-event-invites` → `-vana-sketch-fixes` → `-vana-sketch-packs`
-31. `supabase-setup-vana-coro.sql` → `supabase-seed-vana-coro-perguntas.sql` → `-vana-coro-grupos` → `-audit-vanasketch` → `-vana-coro-jogo` → `-vana-coro-duelo` → `-vana-coro-familias`
-32. `supabase-setup-event-checkin.sql` → `-club-families` → `-audit-pergunta-semana`
-33. `-store-security-fix`
-34. `-cofre`
-35. `-ranking-hide-tests`
-36. `-club-families-delete-fix`
-37. `-question-raffle-prizes`
-38. `-vana-camp-security-fix`
-39. `-client-errors`
-40. `-vana-sketch-calling`
-41. `-audit-edit-movements`
-42. `-points-rebalance`
-43. `-vana-quest-themes`
-44. `supabase-setup-vana-arca.sql` → `-game-analytics-vana-arca`
-45. `-unconfirmed-accounts`
-46. `-ranking-seasons` (para desfazer: `-ranking-seasons-revert`, que apaga o histórico das épocas)
-47. `-ranking-seasons-gold` (para desfazer: `-ranking-seasons-gold-revert`, antes do revert do 46)
-48. `-store-preorder-costs`
+27. `-event-online` → `-event-rsvp-leader-response`
+28. `supabase/migrations/20261017_family_accounts.sql` → `20261017_family_accounts_multiple_profiles.sql`
+29. `-event-invites` → `-vana-sketch-fixes` → `-vana-sketch-packs`
+30. `supabase-setup-vana-coro.sql` → `supabase-seed-vana-coro-perguntas.sql` → `-vana-coro-grupos` → `-audit-vanasketch` → `-vana-coro-jogo` → `-vana-coro-duelo` → `-vana-coro-familias`
+31. `supabase-setup-event-checkin.sql` → `-club-families` → `-audit-pergunta-semana`
+32. `-store-security-fix`
+33. `-cofre`
+34. `-ranking-hide-tests`
+35. `-club-families-delete-fix`
+36. `-question-raffle-prizes`
+37. `-vana-camp-security-fix`
+38. `-client-errors`
+39. `-vana-sketch-calling`
+40. `-audit-edit-movements`
+41. `-points-rebalance`
+42. `-vana-quest-themes`
+43. `supabase-setup-vana-arca.sql` → `-game-analytics-vana-arca`
+44. `-unconfirmed-accounts`
+45. `-ranking-seasons` (para desfazer: `-ranking-seasons-revert`, que apaga o histórico das épocas)
+46. `-ranking-seasons-gold` (para desfazer: `-ranking-seasons-gold-revert`, antes do revert do 45)
+47. `-store-preorder-costs`
 
 (`-x` = `supabase-migration-x.sql`.)
 </details>
@@ -409,7 +407,7 @@ Regras ao escrever uma migração nova:
 app/            rotas (páginas, server actions e route handlers)
   admin/        painel de gestão, ferramentas e gestão de cada jogo
   jogos/        um diretório por jogo (control / present / play / as)
-  api/          family-accounts, push/subscribe, perguntas, convites/sair, client-error, pontuação do VanaSentinela
+  api/          family-accounts, push/subscribe, perguntas, convites/sair, client-error
 components/     UI por domínio (events/, shop/, vana-quest/, game-lobby/, game-podium/, ui/ …)
 lib/actions/    server actions (I/O com o Supabase)
 utils/          regras puras e testáveis (pontuação, equipas, sorteio, check-in …)
@@ -426,7 +424,7 @@ Padrão dos módulos mais recentes: `types/` → `utils/` (regras puras com test
 - Membros: `/`, `/onboarding`, `/login`, `/profile`, `/points-history`, `/leaderboard`, `/shop`, `/suggestions`, `/contacts`, `/codes/[code]`, `/perguntas`, `/presenca/[eventId]`, `/familia/[code]`
 - Gestão: `/admin?tab=…`, `/admin/ferramentas/{ecra,sorteio,equipas,cronometro,tendas}` (+ `/projetor`), `/admin/cofre/{relatorio,exportar}`, `/admin/<jogo>`
 - Jogos: `/jogos`, `/jogos/<jogo>/…`, `/j/[code]` (link curto dos QR para VanaWords, VanaSketch e VanaCoro)
-- Públicas: `/shop`, `/embed/inquerito/[id]`, `/perguntas/[token]`, `/convites/sair`, VanaEspada, VanaSentinela e os ecrãs de projetor
+- Públicas: `/shop`, `/embed/inquerito/[id]`, `/perguntas/[token]`, `/convites/sair`, VanaEspada e os ecrãs de projetor
 
 ---
 

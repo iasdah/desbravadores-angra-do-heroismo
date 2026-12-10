@@ -12,7 +12,7 @@ export default async function VanaCoroBotPage({ params }: { params: Promise<{ se
   const { sessionId, playerId } = await params
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) redirect(`/login?next=/jogos/vana-coro/${sessionId}/as/${playerId}`)
+  if (!user) redirect(`/login?next=/jogos/vana-voice/${sessionId}/as/${playerId}`)
 
   const bot = await getBotForImpersonation(sessionId, playerId)
   if (!bot) notFound()

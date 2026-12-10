@@ -1,5 +1,5 @@
 -- ============================================
--- SUPABASE SETUP - Desbravadores Abrantes
+-- SUPABASE SETUP - Desbravadores Angra do Heroísmo
 -- ============================================
 -- Ficheiro completo e auto-suficiente corrido em 22/02/2026.
 -- ============================================

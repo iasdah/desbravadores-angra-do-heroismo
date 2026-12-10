@@ -80,7 +80,7 @@ export function WinnersShare({ session, players }: Props) {
       if (!dataUrl) throw new Error('Falha ao gerar a imagem')
 
       const text = [
-        `🎤 VanaCoro — ${date}`,
+        `🎤 VanaVoice — ${date}`,
         '',
         winner
           ? `🏆 Ganhou a ${teamName(session, winner)} com ${scores[winner]} pontos!`
@@ -97,7 +97,7 @@ export function WinnersShare({ session, players }: Props) {
         const blob = await (await fetch(dataUrl)).blob()
         const file = new File([blob], fileName, { type: 'image/png' })
         if (navigator.canShare?.({ files: [file] })) {
-          await navigator.share({ files: [file], title: '🏆 VanaCoro — os vencedores', text })
+          await navigator.share({ files: [file], title: '🏆 VanaVoice — os vencedores', text })
           setNote({ msg: 'Partilhado!', ok: true })
           return
         }

@@ -279,7 +279,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   // (por isso 60 dias de dados). A RLS já limita o dirigente à sua classe.
   // null = tabela por criar (migração por correr).
   let gameAnalytics: Record<AnalyticsPeriod, GameAnalytics> | null = null
-  let sentinelaGuestRounds: Record<AnalyticsPeriod, number> | null = null
   if (activeTab === 'games') {
     const from = lastDays(lisbonDateString(), 60)[0]
     const rows: GamePlay[] = []
@@ -299,23 +298,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       ? null
       : (Object.fromEntries(ANALYTICS_PERIODS.map((p) => [p, buildGameAnalytics(rows, new Date(), p)])) as Record<AnalyticsPeriod, GameAnalytics>)
 
-    // Rondas de convidados (sem conta) no VanaSentinela — não entram em game_plays.
-    // Só a coordenação as consegue ler (RLS da tabela de pontuações).
-    if (isCoordenador) {
-      const counts = await Promise.all(
-        ANALYTICS_PERIODS.map(async (p) => {
-          const { count, error } = await supabase
-            .from('vana_sentinela_scores')
-            .select('id', { count: 'exact', head: true })
-            .is('user_id', null)
-            .gte('created_at', `${lastDays(lisbonDateString(), p)[0]}T00:00:00Z`)
-          return error ? null : count ?? 0
-        }),
-      )
-      if (counts.every((c) => c !== null)) {
-        sentinelaGuestRounds = Object.fromEntries(ANALYTICS_PERIODS.map((p, i) => [p, counts[i]])) as Record<AnalyticsPeriod, number>
-      }
-    }
   }
 
   // Presenças dos últimos eventos concluídos (taxas de presença na Visão Geral e nos Eventos).
@@ -484,7 +466,6 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         {activeTab === 'games' && (
           <GameAnalyticsPanel
             analytics={gameAnalytics}
-            sentinelaGuestRounds={sentinelaGuestRounds}
             memberNames={Object.fromEntries((members || []).map((m) => [m.id, m.full_name || 'Membro']))}
             totalMembers={members?.length || 0}
             scopeLabel={isCoordenador ? 'todo o clube' : `classe ${SECTION_LABELS[effLeadership || profile.section] || profile.section}`}

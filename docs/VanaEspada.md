@@ -1,7 +1,7 @@
 # VanaEspada — A Espada do Espírito
 
 **Especificação de construção para o Claude Code.**
-Jogo #6 do Centro de Jogos dos Desbravadores de Abrantes.
+Jogo #6 do Centro de Jogos dos Desbravadores de Angra do Heroísmo.
 
 > *"Tomai também o capacete da salvação e a espada do Espírito, que é a palavra de Deus."* — Efésios 6:17
 > (citar na UI com `BibleReference`, não copiar o texto de outra tradução)

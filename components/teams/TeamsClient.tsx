@@ -1313,7 +1313,7 @@ export function TeamsClient({
                     </button>
                   </div>
                   <p className="text-xs text-fuchsia-900/70">
-                    O sorteio escolhe primeiro as famílias que ainda não jogaram. No VanaCoro, carrega em &quot;Usar as famílias
+                    O sorteio escolhe primeiro as famílias que ainda não jogaram. No VanaVoice, carrega em &quot;Usar as famílias
                     sorteadas&quot; na sala de espera.
                   </p>
                   {(screenState.match || played.length > 0) && (

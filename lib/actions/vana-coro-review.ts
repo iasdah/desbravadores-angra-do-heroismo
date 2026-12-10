@@ -29,8 +29,8 @@ const GROUPS = 'vanacoro_groups'
 const ANSWERS = 'vanacoro_answers'
 
 function done(questionId: string) {
-  revalidatePath(`/admin/vana-coro/perguntas/${questionId}`)
-  revalidatePath('/admin/vana-coro')
+  revalidatePath(`/admin/vana-voice/perguntas/${questionId}`)
+  revalidatePath('/admin/vana-voice')
 }
 
 const LABEL_MAX = 40

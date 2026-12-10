@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { Activity, CalendarDays, Clock, Database, Lightbulb, Medal, Minus, Repeat, TrendingDown, TrendingUp, UserPlus, Users } from 'lucide-react'
+import { Activity, CalendarDays, Clock, Database, Lightbulb, Medal, Minus, Repeat, TrendingDown, TrendingUp, Users } from 'lucide-react'
 import { displayFont } from '@/components/landing/fonts'
 import { getGame } from '@/utils/games'
 import {
@@ -21,7 +21,6 @@ const GAME_COLOR: Record<SingleplayerGameId, string> = {
   'vana-trilha': '#2a78d6',
   vantur: '#eb6834',
   'vana-codigo': '#1baf7a',
-  'vana-sentinela': '#8d4fd8',
   'vana-arca': '#eda100',
 }
 const TOTAL_COLOR = '#57534e'
@@ -233,7 +232,7 @@ function ModeBar({ mode, gameId }: { mode: GameStats['modes'][number]; gameId: S
   )
 }
 
-function GameCard({ stats, period, guestRounds }: { stats: GameStats; period: number; guestRounds: number | null }) {
+function GameCard({ stats, period }: { stats: GameStats; period: number }) {
   const game = getGame(stats.gameId)
   const color = GAME_COLOR[stats.gameId]
   const metrics = GAME_METRICS[stats.gameId]
@@ -279,12 +278,6 @@ function GameCard({ stats, period, guestRounds }: { stats: GameStats; period: nu
         )}
       </div>
 
-      {guestRounds !== null && guestRounds > 0 && (
-        <p className="flex items-center gap-1.5 border-t border-stone-100 px-4 py-2 text-xs font-semibold text-violet-700">
-          <UserPlus className="h-3.5 w-3.5" />
-          + {guestRounds} {guestRounds === 1 ? 'ronda' : 'rondas'} de convidados sem conta
-        </p>
-      )}
       <p className="flex items-center gap-1.5 border-t border-stone-100 bg-stone-50/70 px-4 py-2.5 text-xs text-stone-500">
         <Repeat className="h-3.5 w-3.5" />
         {week.players === 0
@@ -301,7 +294,7 @@ function joinPt(xs: string[]): string {
   return xs.length <= 1 ? xs.join('') : `${xs.slice(0, -1).join(', ')} e ${xs[xs.length - 1]}`
 }
 
-function insights(a: GameAnalytics, totalMembers: number, guestRounds: number | null): string[] {
+function insights(a: GameAnalytics, totalMembers: number): string[] {
   const out: string[] = []
   const when = a.periodDays === 7 ? 'esta semana' : `nos últimos ${a.periodDays} dias`
   if (a.week.players === 0) {
@@ -329,8 +322,6 @@ function insights(a: GameAnalytics, totalMembers: number, guestRounds: number | 
   if (hard && !quits) {
     out.push(`Só ${Math.round((hard.m.won / hard.m.finished) * 100)}% conseguem ${GAME_METRICS[hard.g.gameId].winLabel === 'vitórias' ? 'ganhar' : GAME_METRICS[hard.g.gameId].winLabel} no ${title(hard.g.gameId)} (${hard.m.label}).`)
   }
-
-  if (guestRounds) out.push(`Convidados sem conta jogaram ${guestRounds} ${guestRounds === 1 ? 'ronda' : 'rondas'} de ${title('vana-sentinela')}.`)
 
   const peakDay = a.weekdays.indexOf(Math.max(...a.weekdays))
   const peakHour = a.hours.indexOf(Math.max(...a.hours))
@@ -370,11 +361,9 @@ function Bars({ values, labels, tip }: { values: number[]; labels: React.ReactNo
 
 // ─── Painel ───────────────────────────────────────────────────────────────────
 
-export function GameAnalyticsPanel({ analytics, sentinelaGuestRounds, memberNames, totalMembers, scopeLabel }: {
+export function GameAnalyticsPanel({ analytics, memberNames, totalMembers, scopeLabel }: {
   /** Por período (7/30 dias); null quando a tabela game_plays ainda não existe (migração por correr). */
   analytics: Record<AnalyticsPeriod, GameAnalytics> | null
-  /** Rondas de convidados sem conta no VanaSentinela (só coordenação; null = sem acesso). */
-  sentinelaGuestRounds: Record<AnalyticsPeriod, number> | null
   memberNames: Record<string, string>
   totalMembers: number
   scopeLabel: string
@@ -397,7 +386,6 @@ export function GameAnalyticsPanel({ analytics, sentinelaGuestRounds, memberName
   }
 
   const a = analytics[period]
-  const guestRounds = sentinelaGuestRounds?.[period] ?? null
   const share = totalMembers ? Math.round((a.week.players / totalMembers) * 100) : null
 
   return (
@@ -527,7 +515,7 @@ export function GameAnalyticsPanel({ analytics, sentinelaGuestRounds, memberName
             <Lightbulb className="h-4 w-4 text-yellow-600" /> Leitura rápida
           </h4>
           <ul className="mt-3 space-y-2.5 text-sm text-stone-700">
-            {insights(a, totalMembers, guestRounds).map((t) => (
+            {insights(a, totalMembers).map((t) => (
               <li key={t} className="flex gap-2">
                 <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-yellow-500" />
                 {t}
@@ -543,7 +531,7 @@ export function GameAnalyticsPanel({ analytics, sentinelaGuestRounds, memberName
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm bg-stone-600" /> ganhou</span>
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm bg-stone-600/40" /> perdeu</span>
           <span className="flex items-center gap-1.5"><span className="h-2.5 w-4 rounded-sm bg-stone-300" /> ficou a meio</span>
-          <span className="text-stone-400">· no {title('vana-sentinela')}, ganhar = 11 ou mais certas · no {title('vana-arca')} conta quem jogou e a média de pontos</span>
+          <span className="text-stone-400">· no {title('vana-arca')} conta quem jogou e a média de pontos</span>
         </div>
       </div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
@@ -552,7 +540,6 @@ export function GameAnalyticsPanel({ analytics, sentinelaGuestRounds, memberName
             key={g.gameId}
             stats={g}
             period={period}
-            guestRounds={g.gameId === 'vana-sentinela' ? guestRounds : null}
           />
         ))}
       </div>

@@ -115,7 +115,7 @@ describe('groupGamesByMode', () => {
     expect(groups.map((g) => g.mode.id)).toEqual(['ao-vivo', 'a-solo'])
     const solo = groups.find((g) => g.mode.id === 'a-solo')!.games.map((g) => g.id)
     const live = groups.find((g) => g.mode.id === 'ao-vivo')!.games.map((g) => g.id)
-    expect(solo).toEqual(expect.arrayContaining(['vantur', 'vana-trilha', 'vana-codigo', 'vana-sentinela', 'vana-arca']))
+    expect(solo).toEqual(expect.arrayContaining(['vantur', 'vana-trilha', 'vana-codigo', 'vana-arca']))
     expect(live).toEqual(expect.arrayContaining(['vana-quest', 'vana-espada', 'vana-words', 'vana-sketch', 'vana-camp', 'vana-coro']))
     expect(solo.length + live.length).toBe(GAMES.length)
   })

@@ -5,7 +5,7 @@ import { createServiceClient } from '@/utils/supabase/service'
 import { effectiveRole } from '@/utils/permissions'
 import { gameUnavailableError } from '@/utils/game-access'
 import { shortDisplayName } from '@/utils/display-name'
-import { normalizarAlcunha } from '@/utils/vana-sentinela/game'
+import { normalizarAlcunha } from '@/utils/alcunha'
 import {
   DEFAULT_ROUNDS,
   MAX_ROUNDS,
@@ -356,7 +356,7 @@ export async function applyDrawnFamilies(sessionId: string): Promise<{ teamA?: s
   if (state?.mode !== 'families' || picked.length < 2) {
     return { error: 'Primeiro forma as famílias e sorteia quem joga no Formador de equipas (Modo Famílias).' }
   }
-  if (picked.length > 2) return { error: 'O VanaCoro é só para 2 famílias. Sorteia 2 famílias no Formador de equipas.' }
+  if (picked.length > 2) return { error: 'O VanaVoice é só para 2 famílias. Sorteia 2 famílias no Formador de equipas.' }
 
   const label = (t: { emoji: string; name: string }) => `${t.emoji} ${t.name}`.trim()
   const teamA = cleanTeamName(label(picked[0]), 'Equipa A')
@@ -768,7 +768,7 @@ export async function awardCoroRewards(sessionId: string): Promise<{ awarded?: n
       awarded_by_user_id: userId,
       amount_xp: reward.xp,
       amount_gold: reward.gold,
-      description: `VanaCoro — ${result} (${teamName})${p.profile_id ? '' : ` (doado por ${p.display_name})`}`,
+      description: `VanaVoice — ${result} (${teamName})${p.profile_id ? '' : ` (doado por ${p.display_name})`}`,
     }]
   })
 
